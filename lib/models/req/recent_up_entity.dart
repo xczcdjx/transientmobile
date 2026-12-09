@@ -12,11 +12,8 @@ class RecentUpEntity with _$RecentUpEntity {
     required int id,
     required DateTime createDate,
     required String name,
-    required String musUrl,
     String? imgUrl,
-    String? encodeUrl,
     required int duration,
-    required int size,
     MusPayloadEntity? payload,
   }) = _RecentUpEntity;
 

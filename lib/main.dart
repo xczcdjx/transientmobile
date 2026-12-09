@@ -30,6 +30,8 @@ Future<void> _startApp() async {
   // await PreferencesMigration.migrate();
   final savedLanguage = SettingsStorage.languageCode;
   final container = ProviderContainer();
+  // 加载系统配置
+  await container.read(sysConfigProvider.notifier).initConfig();
   await AudioHandlerService.instance.init(container); // 初始化音频服务
 
   runApp(UncontrolledProviderScope(

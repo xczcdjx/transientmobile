@@ -4,37 +4,53 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+import 'package:transientmobile/api/index.dart';
+import 'package:transientmobile/models/comModels.dart';
 import 'package:transientmobile/models/store/music_state.dart';
 import 'package:transientmobile/models/store/setting_state.dart';
+import 'package:transientmobile/utils/app_log.dart';
 import '../utils/playback_storage.dart';
 import '../utils/settings_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 // 实体类导入
 import 'package:transientmobile/models/store/count_state.dart';
 import 'package:transientmobile/models/store/num_state.dart';
 import 'package:transientmobile/models/store/mus_play_state.dart';
+import '../../models/req/sys_config_entity.dart';
 
 import '../service/audioHandlerService.dart';
 import '../utils/AudioHandler.dart';
 import '../utils/musFun.dart';
+
 // reducers
-part 'reducers/countSlice.dart';
-part 'reducers/numSlice.dart';
+part 'reducers/old/countSlice.dart';
+
+part 'reducers/old/numSlice.dart';
+
 part 'reducers/settingSlice.dart';
+
 part 'reducers/musSlice.dart';
+
 part 'reducers/musPlaySlice.dart';
 
+part 'reducers/sysConfigSlice.dart';
+
 // 基数据类型
+final sysConfigProvider =
+    StateNotifierProvider<SysConfigSlice, SysConfigEntity>(
+  (ref) => SysConfigSlice(),
+);
 final counterProvider =
-StateNotifierProvider<CounterSlice, CountState>((ref) => CounterSlice());
+    StateNotifierProvider<CounterSlice, CountState>((ref) => CounterSlice());
 final numProvider =
-StateNotifierProvider<NumSlice, NumState>((ref) => NumSlice());
+    StateNotifierProvider<NumSlice, NumState>((ref) => NumSlice());
 final settingProvider =
-StateNotifierProvider<SettingSlice, SettingState>((ref) => SettingSlice());
+    StateNotifierProvider<SettingSlice, SettingState>((ref) => SettingSlice());
 final musProvider =
-StateNotifierProvider<MusSlice, MusicState>((ref) => MusSlice());
+    StateNotifierProvider<MusSlice, MusicState>((ref) => MusSlice());
 final musPlayProvider =
-StateNotifierProvider<MusPlaySlice, MusPlayState>((ref) {
+    StateNotifierProvider<MusPlaySlice, MusPlayState>((ref) {
   return MusPlaySlice(AudioHandlerService.instance.handler);
 });
 /*final localeProvider = StateProvider<Locale>((ref) {

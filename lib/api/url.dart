@@ -13,7 +13,9 @@ class BaseU {
         : 'https://transient.cloud/client',
   );
 }
-
+class ClientU{
+  static const sysConfig='/systemConfig';
+}
 class UserU {
   static const info = '/user';
   static const code = '/code';

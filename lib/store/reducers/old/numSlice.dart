@@ -1,4 +1,4 @@
-part of '../index.dart';
+part of '../../index.dart';
 class NumSlice extends StateNotifier<NumState> {
   NumSlice() : super(const NumState());
 
