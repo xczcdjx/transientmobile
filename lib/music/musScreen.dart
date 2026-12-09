@@ -1,3 +1,4 @@
+import '../components/music/quality_selector.dart';
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
@@ -116,7 +117,10 @@ class MusScreen extends ConsumerWidget {
           // A seek bar.
           Column(
             children: [
-              ComMusSeek(audioHandler: _audioHandler),
+              ComMusSeek(
+                audioHandler: _audioHandler,
+                bottomCenter: const QualitySelector(),
+              ),
               const SizedBox(height: 8.0),
               // Playback controls
               ComControlBtn(

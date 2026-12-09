@@ -53,6 +53,8 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
   PlayerState state = PlayerState.stopped;
 
   MediaItem? Function()? resolveCurrentItem;
+  Future<MediaItem?> Function(MediaItem item)? resolvePlaybackItem;
+  String? Function()? resolveStaticDomain;
   Future<void> Function(PlayerState state)? onCompleted;
   Future<void> Function(bool isNext)? onSkipTo;
   Future<void> Function(AudioServiceRepeatMode mode)? onRepeatMode;
@@ -212,12 +214,12 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
     }
   }
 
-  void _selectItem(MediaItem? item) {
+  void _selectItem(MediaItem? item, {Duration position = Duration.zero}) {
     _downloadFraction = 0;
     _bufferedPosition = Duration.zero;
     _buffering = false;
     if (_currentItem.value?.id != item?.id) _notificationLine = null;
-    _setPosition(Duration.zero);
+    _setPosition(position);
     _currentItem.add(item);
     _publishMediaItem(item == null || _notificationLine == null
         ? item
@@ -243,35 +245,74 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
     return item == null ? stop() : playMediaItem(item);
   }
 
+  Future<void> changePlaybackSource(MediaItem item,
+          {required Duration position, required bool playing}) =>
+      _enqueue(() => _loadAndPlay(item,
+          initialPosition: position, playWhenReady: playing,
+          resolveSource: false));
+
+  bool _isCurrent(MediaItem item) =>
+      resolveCurrentItem == null || resolveCurrentItem!()?.id == item.id;
+
   Future<void> _loadAndPlay(MediaItem item,
-      {Duration initialPosition = Duration.zero}) async {
+      {Duration initialPosition = Duration.zero,
+      bool playWhenReady = true,
+      bool resolveSource = true}) async {
+    if (!_isCurrent(item)) return;
+    if (resolveSource && resolvePlaybackItem != null) {
+      _switching = true;
+      try {
+        // Stop the old track before requesting the new one. A failed lookup
+        // must not leave old audio playing behind the new track's error state.
+        await _audioPlayer.stop();
+        _loadedId = null;
+        _selectItem(item, position: initialPosition);
+        _publishState(AudioProcessingState.loading, playing: playWhenReady);
+        final resolved = await resolvePlaybackItem!(item);
+        if (resolved == null || !_isCurrent(resolved)) return;
+        item = resolved;
+      } finally {
+        _switching = false;
+      }
+    }
     final rawUrl = item.extras?['musUrl'];
     if (rawUrl is! String || rawUrl.trim().isEmpty) {
       throw StateError('Track ${item.id} has no audio URL');
     }
     final uri = Uri.tryParse(rawUrl);
-    if (uri == null ||
-        !uri.hasAuthority ||
+    if (uri == null || !uri.hasAuthority ||
         (uri.scheme != 'http' && uri.scheme != 'https')) {
       throw StateError('Track ${item.id} has an invalid audio URL');
+    }
+    final duration = item.duration;
+    if (duration != null && duration > Duration.zero && initialPosition > duration) {
+      initialPosition = duration;
     }
     _switching = true;
     _pendingDuration = null;
     try {
-      _selectItem(item);
-      _publishState(AudioProcessingState.loading, playing: true);
+      _selectItem(item, position: initialPosition);
+      _publishState(AudioProcessingState.loading, playing: playWhenReady);
       await _audioPlayer.stop();
       _loadedId = null;
-      await _audioPlayer.play(UrlSource(uri.toString()),
-          position: initialPosition);
+      if (_audioPlayer is JustAudioPlayback) {
+        // Prepare without autoplay so a paused quality change stays silent.
+        await _audioPlayer.load(UrlSource(uri.toString()),
+            position: initialPosition, playWhenReady: false);
+        if (!_isCurrent(item)) return;
+        if (playWhenReady) await _audioPlayer.resume();
+      } else {
+        await _audioPlayer.play(UrlSource(uri.toString()), position: initialPosition);
+        if (!playWhenReady) await _audioPlayer.pause();
+      }
       _setPosition(initialPosition);
       _loadedId = item.id;
-      final duration = _pendingDuration;
-      if (duration != null) _updateDuration(duration);
+      final pending = _pendingDuration;
+      if (pending != null) _updateDuration(pending);
     } finally {
       _switching = false;
     }
-    _publishState(AudioProcessingState.ready, playing: true);
+    _publishState(AudioProcessingState.ready, playing: playWhenReady);
   }
 
   @override
@@ -342,7 +383,7 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
         : '${source.title} · $artist';
     // 新增歌手拼接
     mediaItem.add(
-      withArtworkHeaders(item.copyWith(title: title)),
+      withArtworkHeaders(item.copyWith(title: title), domain: resolveStaticDomain?.call()),
     );
   }
 
@@ -408,6 +449,8 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
     onRepeatMode = null;
     onShuffleMode = null;
     resolveCurrentItem = null;
+    resolvePlaybackItem = null;
+    resolveStaticDomain = null;
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }

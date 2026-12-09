@@ -9,14 +9,14 @@ import '../../utils/AudioHandler.dart';
 
 class ComMusSeek extends ConsumerWidget {
   final AudioPlayerHandlerImpl audioHandler;
-  const ComMusSeek({super.key, required this.audioHandler});
+  final Widget? bottomCenter;
+  const ComMusSeek({super.key, required this.audioHandler, this.bottomCenter});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final musStore = useSelector(ref, musProvider, (s) => s);
     final musPStore = useSelector(ref, musPlayProvider, (s) => s);
-    return // A seek bar.
-        SeekBar(
+    final bar = SeekBar(
       key: ValueKey(musPStore.curSong?.id),
       duration: musPStore.curSong?.duration ?? const Duration(seconds: 0),
       position: musStore.position,
@@ -25,6 +25,18 @@ class ComMusSeek extends ConsumerWidget {
       onChangeEnd: (newPosition) {
         audioHandler.seek(newPosition);
       },
+    );
+    if (bottomCenter == null) return bar;
+    return Stack(
+      children: [
+        bar,
+        Positioned(
+          left: 80,
+          right: 80,
+          bottom: -2,
+          child: Center(child: bottomCenter),
+        ),
+      ],
     );
   }
 }

@@ -1,3 +1,4 @@
+import '../../utils/NetImage.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -75,8 +76,8 @@ class _BannerWidget extends State<BannerWidget> {
                     children: [
                       // 图片
                       if (item.imgUrl != null)
-                        Image.network(
-                          item.imgUrl!,
+                        NetImage(
+                          url: item.imgUrl!,
                           fit: BoxFit.cover,
                         ),
                       // 底部文字遮罩

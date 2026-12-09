@@ -35,3 +35,11 @@ try {
 Dio 日志仅记录方法、路径、状态码、错误类型和耗时，不记录请求头、查询参数、请求体或响应正文。业务日志请勿手动写入密码、Token 等敏感信息。
 
 使用固定标签的 OpenHarmony `talker_flutter`，导出分享依赖固定提交的鸿蒙 `share_plus` / `share_plus_platform_interface`；当前适配包版本为 7.2.0，覆盖 Talker 声明的 10.x 依赖，使用其兼容的 `Share.shareXFiles` 接口。`path_provider` 复用项目现有鸿蒙实现。请使用 `./flutterw pub get` 和 `./flutterw test`，确保使用项目鸿蒙 SDK。
+
+## 媒体地址与播放音质
+
+通用方法在 `lib/utils/media_url.dart`：`mergeStaticImgLink(link, domain)` 拼接本站媒体路径；`mergeStaticLink(link, domain)` 还会编码路径中的空格、中文和文件名 `#`，保留已有 `%XX` 与查询参数；`concatImgNodeUrl(html, domain)` 用于富文本图片。外部链接保持原样。
+
+图片统一通过 `NetImage` 读取 `sysConfigProvider.staticUrl`，系统媒体封面在发布时使用相同规则处理。系统配置初始化会等待请求结束。
+
+播放前调用 `POST /music/playback/:id` 获取全部可用音源，不依赖列表返回音频地址。播放器控制按钮下方可切换音质并查看格式、码率、采样率等信息；切换保留进度与播放/暂停状态，失败时尝试恢复原音源。音质偏好保存在本地，其他歌曲缺少该音质时回退到接口返回的第一个可用音源。切歌会取消旧音源请求，避免迟到结果覆盖当前歌曲。

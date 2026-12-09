@@ -5,14 +5,13 @@ class SysConfigSlice extends StateNotifier<SysConfigEntity> {
   final _http = Http();
 
   Future<void> initConfig() async {
-    _http
-        .safeGetJson<BaseRes<SysConfigEntity>>(ClientU.sysConfig,
-            fromJson: BaseRes.decoder(SysConfigEntity.fromJson))
-        .unwrap()
-        .then((v) {
-      state = v;
-    }).catchError((e) {
-      AppLog.error(e.message);
-    });
+    try {
+      state = await _http
+          .safeGetJson<BaseRes<SysConfigEntity>>(ClientU.sysConfig,
+              fromJson: BaseRes.decoder(SysConfigEntity.fromJson))
+          .unwrap();
+    } catch (error, stack) {
+      AppLog.error('系统配置加载失败', error, stack);
+    }
   }
 }

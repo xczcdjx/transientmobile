@@ -1,11 +1,16 @@
 import 'package:audio_service/audio_service.dart';
 import 'image_request_headers.dart';
+import 'media_url.dart';
 
 /// This audio_service version's copyWith drops artHeaders. Rebuild media items
 /// at the publishing boundary so every lyric/duration update retains headers.
-MediaItem withArtworkHeaders(MediaItem item) {
-  final defaults = imageRequestHeaders(item.artUri?.toString() ?? '');
-  if (defaults == null && item.artHeaders == null) return item;
+MediaItem withArtworkHeaders(MediaItem item, {String? domain}) {
+  final artwork = item.artUri == null
+      ? null
+      : Uri.tryParse(mergeStaticLink(item.artUri.toString(), domain));
+  final defaults = imageRequestHeaders(artwork?.toString() ?? '');
+  if (defaults == null && item.artHeaders == null && artwork == item.artUri)
+    return item;
   return MediaItem(
     id: item.id,
     title: item.title,
@@ -13,7 +18,7 @@ MediaItem withArtworkHeaders(MediaItem item) {
     artist: item.artist,
     genre: item.genre,
     duration: item.duration,
-    artUri: item.artUri,
+    artUri: artwork,
     artHeaders: {...?defaults, ...?item.artHeaders},
     playable: item.playable,
     displayTitle: item.displayTitle,

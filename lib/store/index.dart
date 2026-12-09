@@ -1,5 +1,8 @@
 library store;
 
+import '../service/playback_sources_controller.dart';
+import '../service/music_playback_repository.dart';
+
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
@@ -10,6 +13,8 @@ import 'package:transientmobile/models/store/music_state.dart';
 import 'package:transientmobile/models/store/setting_state.dart';
 import 'package:transientmobile/utils/app_log.dart';
 import '../utils/playback_storage.dart';
+import '../utils/HiveUtil.dart';
+import '../constants/index.dart';
 import '../utils/settings_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -35,6 +40,18 @@ part 'reducers/musSlice.dart';
 part 'reducers/musPlaySlice.dart';
 
 part 'reducers/sysConfigSlice.dart';
+
+final playbackSourcesProvider =
+    StateNotifierProvider<PlaybackSourcesController, PlaybackSourcesState>(
+        (ref) => PlaybackSourcesController(
+              loadSources: MusicPlaybackRepository().load,
+              staticDomain: () => ref.read(sysConfigProvider).staticUrl,
+              readQuality: () => HiveUtil.isBoxOpen(HiveKeys.settings)
+                  ? SettingsStorage.get<String>('playbackQuality')
+                  : null,
+              saveQuality: (quality) =>
+                  SettingsStorage.set('playbackQuality', quality),
+            ));
 
 // 基数据类型
 final sysConfigProvider =

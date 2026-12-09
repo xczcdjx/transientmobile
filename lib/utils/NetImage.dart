@@ -1,3 +1,6 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../store/index.dart';
+import 'media_url.dart';
 import 'image_request_headers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -11,7 +14,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
     maxNrOfCacheObjects: 200,
   ),
 );*/
-class NetImage extends StatelessWidget {
+class NetImage extends ConsumerWidget {
   static final CacheManager _imageCacheManager = CacheManager(
     Config(
       'imageCache',
@@ -45,17 +48,19 @@ class NetImage extends StatelessWidget {
       this.cache = false})
       : super(key: key);
 
-  bool get _isSvg => url.toLowerCase().endsWith('.svg');
-
-  Map<String, String>? get _imageHeaders => imageRequestHeaders(url);
-
   @override
-  Widget build(BuildContext context) {
-    if (_isSvg) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final domain =
+        ref.watch(sysConfigProvider.select((config) => config.staticUrl));
+    final resolvedUrl = mergeStaticLink(url, domain);
+    final headers = imageRequestHeaders(resolvedUrl);
+    if (resolvedUrl.isEmpty) return const Icon(Icons.broken_image);
+    if (Uri.tryParse(resolvedUrl)?.path.toLowerCase().endsWith('.svg') ==
+        true) {
       // SVG 图片（flutter_svg 不自带缓存）
       return SvgPicture.network(
-        url,
-        headers: _imageHeaders,
+        resolvedUrl,
+        headers: headers,
         width: width,
         height: height,
         fit: fit,
@@ -66,8 +71,8 @@ class NetImage extends StatelessWidget {
       // 普通图片：使用 cached_network_image
       if (cache) {
         return CachedNetworkImage(
-          imageUrl: url,
-          httpHeaders: _imageHeaders,
+          imageUrl: resolvedUrl,
+          httpHeaders: headers,
           width: width,
           height: height,
           fit: fit,
@@ -81,8 +86,8 @@ class NetImage extends StatelessWidget {
         );
       } else {
         return Image.network(
-          url,
-          headers: _imageHeaders,
+          resolvedUrl,
+          headers: headers,
           width: width,
           height: height,
           fit: fit,

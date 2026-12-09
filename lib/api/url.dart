@@ -39,6 +39,7 @@ class MineU {
 }
 
 class MusicU {
+  static const playback = '/music/playback';
   static const musList = '/music/musList';
   static const musListPrivate = '/music/musListPrivate';
   static const musListImgUrl = '/music/musListImgUrl';

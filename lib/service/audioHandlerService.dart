@@ -16,6 +16,7 @@ class AudioHandlerService {
   AudioLyricsController? _lyrics;
   Future<void>? _initialization;
   ProviderSubscription<List<MediaItem>>? _queueSubscription;
+  ProviderSubscription<String?>? _trackSubscription;
 
   AudioPlayerHandlerImpl get handler =>
       _handler ??
@@ -55,11 +56,21 @@ class AudioHandlerService {
     );
     final slice = container.read(musPlayProvider.notifier);
     handler.resolveCurrentItem = () => slice.curMedia;
+    final sources = container.read(playbackSourcesProvider.notifier);
+    handler.resolvePlaybackItem = sources.resolve;
+    handler.resolveStaticDomain =
+        () => container.read(sysConfigProvider).staticUrl;
+    _trackSubscription = container.listen<String?>(
+      musPlayProvider.select((value) => value.curSong?.id),
+      (_, id) => sources.setTrack(id),
+      fireImmediately: true,
+    );
     await slice.restorePlayback();
     _queueSubscription = container.listen<List<MediaItem>>(
       musPlayProvider.select((value) => value.playList),
-      (_, items) =>
-          handler.queue.add(List.unmodifiable(items.map(withArtworkHeaders))),
+      (_, items) => handler.queue.add(List.unmodifiable(items.map((item) =>
+          withArtworkHeaders(item,
+              domain: container.read(sysConfigProvider).staticUrl)))),
       fireImmediately: true,
     );
     // Keep the UI projection alive; lyric ownership remains in this service.
@@ -68,6 +79,8 @@ class AudioHandlerService {
 
   Future<void> dispose() async {
     await _initialization;
+    _trackSubscription?.close();
+    _trackSubscription = null;
     _queueSubscription?.close();
     _queueSubscription = null;
     await _lyrics?.dispose();

@@ -57,13 +57,17 @@ class JustAudioPlayback implements legacy.AudioPlayer {
 
   @override
   Future<void> play(legacy.Source source,
-      {double? volume,
-      double? balance,
-      legacy.AudioContext? ctx,
-      Duration? position,
-      legacy.PlayerMode? mode}) async {
+          {double? volume,
+          double? balance,
+          legacy.AudioContext? ctx,
+          Duration? position,
+          legacy.PlayerMode? mode}) =>
+      load(source as legacy.UrlSource, position: position, playWhenReady: true);
+
+  Future<void> load(legacy.UrlSource source,
+      {Duration? position, bool playWhenReady = true}) async {
     final revision = ++_revision;
-    _url = (source as legacy.UrlSource).url;
+    _url = source.url;
     await _download?.cancel();
     _fraction = 0;
     final uri = Uri.parse(_url);
@@ -87,9 +91,7 @@ class JustAudioPlayback implements legacy.AudioPlayer {
     _reportDownload();
     // just_audio.play completes on pause/stop/end, so it must not block the
     // handler command queue while the track is playing.
-    unawaited(_player.play().catchError((Object error) {
-      _states.addError(error);
-    }));
+    if (playWhenReady) await resume();
   }
 
   void _reportDownload() => _buffer.add({

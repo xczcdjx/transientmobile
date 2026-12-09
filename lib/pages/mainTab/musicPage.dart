@@ -96,14 +96,11 @@ class _MusicPageState extends ConsumerState<MusicPage> {
                           .join('、'),
                       duration: Duration(seconds: item.duration),
                       artUri: Uri.parse(
-                        scaleSizeUrlEmpty(item.payload?.imgUrl) ?? "",
+                        scaleSizeUrlEmpty(item.imgUrl ?? item.payload?.imgUrl) ?? "",
                       ),
                       extras: <String, dynamic>{
-                        'musUrl': item.musUrl,
                         // 播放用
-                        'size': item.size,
                         'albumId': "",
-                        'encodeUrl': item.encodeUrl,
                         // 'singers': item.payload?.singers as List<dynamic>? ?? [],
                         'singers': [],
                       },
@@ -123,7 +120,7 @@ class _MusicPageState extends ConsumerState<MusicPage> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: NetImage(
-                        url: scaleSizeUrlEmpty(item.payload?.imgUrl) ?? "",
+                        url: scaleSizeUrlEmpty(item.imgUrl ?? item.payload?.imgUrl) ?? "",
                         cache: true,
                         width: 50,
                         height: 50,
