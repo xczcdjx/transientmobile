@@ -186,6 +186,8 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    expect(find.image(const AssetImage('assets/images/logo.png')),
+        findsNWidgets(3));
     if (const bool.fromEnvironment('SEARCH_CAPTURE')) {
       final boundary =
           capture.currentContext!.findRenderObject() as RenderRepaintBoundary;

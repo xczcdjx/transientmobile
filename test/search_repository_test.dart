@@ -71,6 +71,16 @@ void main() {
     });
     expect(album.subtitle, '歌手甲、歌手乙');
     expect(album.image, '/mediaLg/cover.png');
+    final song = SearchEntry.fromJson({
+      'id': '43',
+      'imgUrl': '   ',
+      'raw': {
+        'payload': {'imgUrl': ' /mediaLg/{size}.png '},
+      },
+    });
+    expect(song.image, '/mediaLg/{size}.png');
+    expect(song.toMediaItem().artUri.toString(), '/mediaLg/480.png');
+    expect(SearchEntry.fromJson({'id': '44', 'imgUrl': '  '}).image, isNull);
     adapter.body = '{"code":500,"message":"Unavailable"}';
     await expectLater(
         repository.search('test', SearchKind.songs, 1, CancelToken()),

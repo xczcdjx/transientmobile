@@ -42,7 +42,7 @@ class SearchEntry {
 
   factory SearchEntry.fromJson(Map<String, dynamic> json) {
     final raw = searchMap(json['raw'] ?? json);
-    final payload = searchMap(raw['payload']);
+    final payload = searchMap(raw['payload'] ?? json['payload']);
     String names(Object? value) => value is List
         ? value
             .map((s) => searchMap(s)['name'])
@@ -58,8 +58,9 @@ class SearchEntry {
     final cover = tracks is List
         ? tracks
             .map(searchMap)
-            .map((s) => s['imgUrl'])
+            .expand((s) => [s['imgUrl'], searchMap(s['payload'])['imgUrl']])
             .whereType<String>()
+            .map((s) => s.trim())
             .where((s) => s.isNotEmpty)
             .firstOrNull
         : null;
@@ -73,6 +74,7 @@ class SearchEntry {
           .toString(),
       image: [json['imgUrl'], raw['imgUrl'], payload['imgUrl'], cover]
           .whereType<String>()
+          .map((s) => s.trim())
           .where((s) => s.isNotEmpty)
           .firstOrNull,
       subtitle: artist.isNotEmpty

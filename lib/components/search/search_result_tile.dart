@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/search_result.dart';
 import '../../store/index.dart';
 import '../../utils/NetImage.dart';
+import '../../utils/app_log.dart';
 import '../../utils/reqUrl.dart';
 
 class SearchArtwork extends StatelessWidget {
@@ -13,9 +14,13 @@ class SearchArtwork extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) {
-    final icon = kind == SearchKind.artists
-        ? Icons.person_outline
-        : Icons.album_outlined;
+    final image = entry.image?.trim();
+    Widget fallback() => Image.asset(
+          'assets/images/logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        );
     return ClipRRect(
       borderRadius:
           BorderRadius.circular(kind == SearchKind.artists ? size : 10),
@@ -24,13 +29,19 @@ class SearchArtwork extends StatelessWidget {
           height: size,
           child: ColoredBox(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: entry.image?.isNotEmpty == true
+              child: image?.isNotEmpty == true
                   ? NetImage(
-                      url: replaceSizeUrl(entry.image, size: 160)!,
+                      url: replaceSizeUrl(image, size: 160)!,
                       fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => Icon(icon))
-                  : Icon(icon,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant))),
+                      cache: true,
+                      loadingWidget: (_, __) => fallback(),
+                      errorWidget: (_, url, error) {
+                        AppLog.warning(
+                            '搜索封面加载失败：${entry.name}（${entry.id}），url=$url',
+                            error);
+                        return fallback();
+                      })
+                  : fallback())),
     );
   }
 }

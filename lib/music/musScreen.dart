@@ -33,31 +33,38 @@ class MusScreen extends ConsumerWidget {
               builder: (context, snapshot) {
                 final mediaItem = musPStore.curSong;
                 if (mediaItem == null) return const SizedBox();
+                final coverUrl = mediaItem.artUri?.toString().trim() ?? '';
+                final fallbackCover = Image.asset(
+                  'assets/images/logo.png',
+                  fit: BoxFit.contain,
+                );
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    if (mediaItem.artUri != null)
-                      GestureDetector(
-                        onTap: (){
-                          onImageTap?.call();
-                        },
-                        child: SizedBox(
-                          height: MediaQuery.of(context).size.width - 20,
-                          // height: 150,
-                          child: Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: Center(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: NetImage(
-                                  url: mediaItem.artUri.toString(),
-                                  cache: true,
-                                ),
-                              ),
+                    GestureDetector(
+                      onTap: (){
+                        onImageTap?.call();
+                      },
+                      child: SizedBox(
+                        height: MediaQuery.of(context).size.width - 20,
+                        // height: 150,
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Center(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: coverUrl.isNotEmpty
+                                  ? NetImage(
+                                      url: coverUrl,
+                                      cache: true,
+                                      errorWidget: (_, __, ___) => fallbackCover,
+                                    )
+                                  : fallbackCover,
                             ),
                           ),
                         ),
                       ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 15.0, vertical: 10),

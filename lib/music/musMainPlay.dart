@@ -87,6 +87,13 @@ class _MusMainPlayState extends ConsumerState<MusMainPlay> {
       MusScreen(),
       LyricScreen(lines: lines,),
     ];*/
+    final coverUrl = musPStore.curSong?.artUri?.toString().trim() ?? '';
+    final fallbackBackground = Image.asset(
+      'assets/images/logo.png',
+      width: double.infinity,
+      height: double.infinity,
+      fit: BoxFit.cover,
+    );
     // ✅ 用 ValueListenableBuilder 拿到可见状态，驱动显隐动画
     return ValueListenableBuilder<bool>(
       valueListenable: widget.visibleListenable,
@@ -106,8 +113,8 @@ class _MusMainPlayState extends ConsumerState<MusMainPlay> {
               onTap: widget.onClose, // 点击背景关闭
               child: Stack(
                 children: [
-                  ColoredBox(
-                    color: context.bg.withOpacity(1),
+                  Positioned.fill(
+                    child: ColoredBox(color: context.bg),
                   ),
                   // 背景模糊图
                   Positioned.fill(
@@ -118,19 +125,17 @@ class _MusMainPlayState extends ConsumerState<MusMainPlay> {
                           sigmaY: 100,
                           tileMode: TileMode.clamp,
                         ),
-                        child: NetImage(
-                          url: musPStore.curSong?.artUri?.toString() ?? "",
-                          height: MediaQuery.of(context).size.height,
-                          width: MediaQuery.of(context).size.width,
-                          fit: BoxFit.cover,
-                          cache: true,
-                          loadingWidget: (ctx, url) => Container(
-                            color: context.bg,
-                          ),
-                          errorWidget: (ctx, url, error) => Container(
-                            color: context.bg,
-                          ),
-                        ),
+                        child: coverUrl.isEmpty
+                            ? fallbackBackground
+                            : NetImage(
+                                url: coverUrl,
+                                height: MediaQuery.of(context).size.height,
+                                width: MediaQuery.of(context).size.width,
+                                fit: BoxFit.cover,
+                                cache: true,
+                                loadingWidget: (_, __) => fallbackBackground,
+                                errorWidget: (_, __, ___) => fallbackBackground,
+                              ),
                       ),
                     ),
                   ),
