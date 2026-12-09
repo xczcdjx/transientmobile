@@ -1,3 +1,19 @@
+part of 'index.dart';
+
+class BaseU {
+  static const useLocalApi = bool.fromEnvironment(
+    'USE_LOCAL_API',
+    defaultValue: kDebugMode,
+  );
+
+  static const baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: useLocalApi
+        ? 'http://192.168.1.223:4599/client'
+        : 'https://transient.cloud/client',
+  );
+}
+
 class UserU {
   static const info = '/user';
   static const code = '/code';

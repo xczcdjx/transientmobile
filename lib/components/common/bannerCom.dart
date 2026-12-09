@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import '../../api/http.dart';
+import '../../api/index.dart';
 import '../../models/req/banner_entity.dart';
 
 class BannerWidget extends StatefulWidget {

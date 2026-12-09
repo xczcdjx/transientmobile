@@ -1,16 +1,18 @@
-// api_response.dart
-import 'package:dio/dio.dart';
+part of 'index.dart';
 
-/// 与 Kotlin 里的 ApiResponse 对齐
 class ApiResponse<T> {
-  final T? success;       // 成功结果
-  final String? error;    // 错误消息（若失败）
-  final ResErrorType f;   // 错误分类（默认为 request）
+  final T? success;
+  final String? error;
+  final ResErrorType f;
+  final int? statusCode;
+  final int? businessCode;
 
   const ApiResponse({
     this.success,
     this.error,
     this.f = ResErrorType.request,
+    this.statusCode,
+    this.businessCode,
   });
 
   bool get ok => error == null;
@@ -18,13 +20,13 @@ class ApiResponse<T> {
 
 /// 错误分类（可按需精简/扩展）
 enum ResErrorType {
-  request,     // 业务/参数类问题、4xx等
-  network,     // 网络不可达、断网
-  timeout,     // 连接/发送/接收超时 or 408
-  server,      // 5xx
-  cancel,      // 请求被取消
-  io,          // IO 层错误（很少单独区分到）
-  exception,   // 其它未知异常
+  request, // 业务/参数类问题、4xx等
+  network, // 网络不可达、断网
+  timeout, // 连接/发送/接收超时 or 408
+  server, // 5xx
+  cancel, // 请求被取消
+  io, // IO 层错误（很少单独区分到）
+  exception, // 其它未知异常
 }
 
 /// 安全调用（高阶函数）
@@ -35,11 +37,22 @@ Future<ApiResponse<T>> safeService<T>(Future<T> Function() apiCall) async {
   } on DioException catch (e, _) {
     final type = _mapDioError(e);
     final msg = _extractDioMessage(e) ?? e.message ?? 'Request error';
-    return ApiResponse<T>(success: null, error: msg, f: type);
+    final body = e.response?.data;
+    return ApiResponse<T>(
+      error: msg,
+      f: type,
+      statusCode: e.response?.statusCode,
+      businessCode:
+          body is Map && body['code'] is int ? body['code'] as int : null,
+    );
   } catch (e, _) {
     // 这里可以对接你自己的日志系统
     // LoggerUtil.error(e.toString(), Optional.of("Imperative Error"));
-    return ApiResponse<T>(success: null, error: 'Unknown error', f: ResErrorType.exception);
+    return ApiResponse<T>(
+      success: null,
+      error: 'Unknown error',
+      f: ResErrorType.exception,
+    );
   }
 }
 
@@ -50,6 +63,7 @@ ResErrorType _mapDioError(DioException e) {
     case DioExceptionType.connectionTimeout:
     case DioExceptionType.sendTimeout:
     case DioExceptionType.receiveTimeout:
+      // case DioExceptionType.transformTimeout:
       return ResErrorType.timeout;
     case DioExceptionType.badCertificate:
     case DioExceptionType.connectionError:
@@ -58,7 +72,7 @@ ResErrorType _mapDioError(DioException e) {
       return ResErrorType.cancel;
     case DioExceptionType.unknown:
     case DioExceptionType.badResponse:
-    // 继续看 HTTP 状态码
+      // 继续看 HTTP 状态码
       break;
   }
 

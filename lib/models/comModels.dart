@@ -41,3 +41,71 @@ class PageRes<T> {
     };
   }
 }
+
+class BaseRes<T> {
+  const BaseRes({required this.code, required this.message, this.data});
+
+  final int code;
+  final String message;
+  final T? data;
+
+  bool get ok => code == 200;
+
+  factory BaseRes.fromJson(
+      Map<String, dynamic> json,
+      T Function(Object? json) dataFromJson,
+      ) {
+    final rawData = json['data'];
+
+    return BaseRes<T>(
+      code: json['code'] as int? ?? -1,
+      message: json['message']?.toString() ?? '',
+      data: rawData == null ? null : dataFromJson(rawData),
+    );
+  }
+
+  static BaseRes<R> Function(Object? json) decoder<R>(
+      R Function(Map<String, dynamic> json) dataFromJson,
+      ) {
+    return (json) {
+      return BaseRes<R>.fromJson(
+        json as Map<String, dynamic>,
+            (data) => dataFromJson(data as Map<String, dynamic>),
+      );
+    };
+  }
+
+  static BaseRes<List<R>> Function(Object? json) listDecoder<R>(
+      R Function(Map<String, dynamic> json) dataFromJson,
+      ) {
+    return (json) {
+      return BaseRes<List<R>>.fromJson(json as Map<String, dynamic>, (data) {
+        if (data is! List) {
+          throw const FormatException('Expected response data to be a list.');
+        }
+
+        return data
+            .map((item) {
+          if (item is! Map) {
+            throw const FormatException(
+              'Expected each list item to be an object.',
+            );
+          }
+          return dataFromJson(Map<String, dynamic>.from(item));
+        })
+            .toList(growable: false);
+      });
+    };
+  }
+
+  static BaseRes<void> Function(Object? json) get voidDecoder {
+    return (json) {
+      final map = json as Map<String, dynamic>;
+
+      return BaseRes<void>(
+        code: map['code'] as int? ?? -1,
+        message: map['message']?.toString() ?? '',
+      );
+    };
+  }
+}

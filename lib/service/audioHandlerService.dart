@@ -1,8 +1,7 @@
 import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../api/http.dart';
-import '../api/url.dart';
+import '../api/index.dart';
 import '../models/req/lyric_entity.dart';
 import '../store/index.dart';
 import '../utils/AudioHandler.dart';
