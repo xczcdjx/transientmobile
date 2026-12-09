@@ -1,0 +1,142 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../models/search_result.dart';
+import '../../store/index.dart';
+import '../../utils/NetImage.dart';
+import '../../utils/reqUrl.dart';
+
+class SearchArtwork extends StatelessWidget {
+  const SearchArtwork(
+      {super.key, required this.entry, required this.kind, this.size = 52});
+  final SearchEntry entry;
+  final SearchKind kind;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final icon = kind == SearchKind.artists
+        ? Icons.person_outline
+        : Icons.album_outlined;
+    return ClipRRect(
+      borderRadius:
+          BorderRadius.circular(kind == SearchKind.artists ? size : 10),
+      child: SizedBox(
+          width: size,
+          height: size,
+          child: ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: entry.image?.isNotEmpty == true
+                  ? NetImage(
+                      url: replaceSizeUrl(entry.image, size: 160)!,
+                      fit: BoxFit.cover,
+                      errorWidget: (_, __, ___) => Icon(icon))
+                  : Icon(icon,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant))),
+    );
+  }
+}
+
+class SearchSongTile extends ConsumerWidget {
+  const SearchSongTile({super.key, required this.entry});
+  final SearchEntry entry;
+
+  Future<void> _act(BuildContext context, WidgetRef ref, String action) async {
+    final actions = ref.read(musPlayProvider.notifier);
+    try {
+      if (action == 'play') {
+        await actions.addMusOne(entry.toMediaItem());
+      } else {
+        if (ref.read(musPlayProvider).playList.any((s) => s.id == entry.id)) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text('歌曲已在播放队列中')));
+          }
+          return;
+        }
+        if (action == 'next') {
+          actions.insertAt(
+              ref.read(musPlayProvider).curIndex + 1, entry.toMediaItem());
+        } else {
+          actions.append([entry.toMediaItem()]);
+        }
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(action == 'next' ? '已设为下一首播放' : '已加入播放队列')));
+        }
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('播放失败，请重试或选择其他音质')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final playing = ref.watch(musPlayProvider
+        .select((s) => s.curSong?.id == entry.id && s.isPlaying));
+    final payload = searchMap(entry.raw['payload']);
+    final album = payload['album']?.toString();
+    final subtitle = [
+      entry.subtitle,
+      if (album != null && album != entry.subtitle) album
+    ].where((s) => s.isNotEmpty).join(' · ');
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: SearchArtwork(entry: entry, kind: SearchKind.songs),
+      title: Text(entry.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: playing
+              ? TextStyle(color: Theme.of(context).colorScheme.primary)
+              : null),
+      subtitle: subtitle.isEmpty
+          ? null
+          : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+      onTap: () => _act(context, ref, 'play'),
+      trailing: PopupMenuButton<String>(
+        tooltip: '歌曲操作',
+        onSelected: (action) => _act(context, ref, action),
+        icon: Icon(playing ? Icons.graphic_eq : Icons.more_horiz),
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: 'play', child: Text('播放 / 暂停')),
+          PopupMenuItem(value: 'next', child: Text('下一首播放')),
+          PopupMenuItem(value: 'append', child: Text('加入播放队列')),
+        ],
+      ),
+    );
+  }
+}
+
+class SearchCatalogTile extends StatelessWidget {
+  const SearchCatalogTile(
+      {super.key,
+      required this.entry,
+      required this.kind,
+      required this.onTap});
+  final SearchEntry entry;
+  final SearchKind kind;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = kind == SearchKind.artists
+        ? [
+            if (entry.musicCount != null) '${entry.musicCount} 首歌',
+            if (entry.albumCount != null) '${entry.albumCount} 张专辑'
+          ].join(' · ')
+        : [
+            entry.subtitle,
+            if (entry.musicCount != null) '${entry.musicCount} 首歌'
+          ].where((s) => s.isNotEmpty).join(' · ');
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: SearchArtwork(entry: entry, kind: kind),
+      title: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: subtitle.isEmpty
+          ? null
+          : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    );
+  }
+}
