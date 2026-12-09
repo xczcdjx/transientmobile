@@ -277,10 +277,12 @@ void main() {
         });
     await handler.playMediaItem(track('a'));
     emit('a', 4, fraction: 0.5);
+    expect(handler.isAudioCached, isFalse);
     emit('a', 1);
     expect(handler.playbackState.value.processingState,
         AudioProcessingState.buffering);
     emit('a', 4, fraction: 1);
+    expect(handler.isAudioCached, isTrue);
     expect(handler.playbackState.value.processingState,
         AudioProcessingState.ready);
     final states = <AudioProcessingState>[];
@@ -299,7 +301,9 @@ void main() {
     expect(states, everyElement(AudioProcessingState.ready));
     await subscription.cancel();
     await handler.playMediaItem(track('b'));
+    expect(handler.isAudioCached, isFalse);
     emit('a', 4, fraction: 1); // Old cache events must not hide new buffering.
+    expect(handler.isAudioCached, isFalse);
     emit('b', 1);
     expect(handler.playbackState.value.processingState,
         AudioProcessingState.buffering);

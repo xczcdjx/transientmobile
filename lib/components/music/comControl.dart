@@ -15,11 +15,13 @@ class ComControlBtn extends ConsumerWidget {
     this.audioHandler, {
     super.key,
     this.openPlayList,
+    this.compact = false,
     this.mainAxisAlignment = MainAxisAlignment.spaceBetween,
   });
 
   final AudioPlayerHandlerImpl audioHandler;
   final VoidCallback? openPlayList;
+  final bool compact;
   final MainAxisAlignment mainAxisAlignment;
 
   @override
@@ -30,14 +32,28 @@ class ComControlBtn extends ConsumerWidget {
     final ink = dark ? Colors.white : colors.onSurface;
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
+        constraints: BoxConstraints(maxWidth: compact ? 328 : 460),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          padding: compact
+              ? const EdgeInsets.fromLTRB(12, 4, 12, 8)
+              : const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: LayoutBuilder(builder: (context, constraints) {
-            final compact = constraints.maxWidth < 340;
-            final secondarySize = compact ? 44.0 : 50.0;
-            final skipSize = compact ? 52.0 : 58.0;
-            final playSize = compact ? 72.0 : 82.0;
+            final narrow = constraints.maxWidth < 340;
+            final secondarySize = compact
+                ? 36.0
+                : narrow
+                    ? 44.0
+                    : 50.0;
+            final skipSize = compact
+                ? 40.0
+                : narrow
+                    ? 52.0
+                    : 58.0;
+            final playSize = compact
+                ? 54.0
+                : narrow
+                    ? 72.0
+                    : 82.0;
             Widget button(
                 {required IconData icon,
                 required String label,
@@ -52,7 +68,8 @@ class ComControlBtn extends ConsumerWidget {
                   label: label,
                   width: size,
                   height: size,
-                  iconSize: secondary ? 23 : 28,
+                  iconSize:
+                      compact ? (secondary ? 19 : 23) : (secondary ? 23 : 28),
                   iconColor: active ? accent : ink,
                   quality: secondary ? GlassQuality.minimal : AppGlass.quality,
                   enabled: onTap != null,
@@ -137,7 +154,7 @@ class ComControlBtn extends ConsumerWidget {
                                 state.playing
                                     ? Icons.pause_rounded
                                     : Icons.play_arrow_rounded,
-                                size: 40,
+                                size: compact ? 30 : 40,
                                 color: ink),
                       ),
                     );

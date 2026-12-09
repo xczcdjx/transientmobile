@@ -10,7 +10,12 @@ import '../../utils/AudioHandler.dart';
 class ComMusSeek extends ConsumerWidget {
   final AudioPlayerHandlerImpl audioHandler;
   final Widget? bottomCenter;
-  const ComMusSeek({super.key, required this.audioHandler, this.bottomCenter});
+  final bool showDuration;
+  const ComMusSeek(
+      {super.key,
+      required this.audioHandler,
+      this.bottomCenter,
+      this.showDuration = true});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -18,6 +23,7 @@ class ComMusSeek extends ConsumerWidget {
     final musPStore = useSelector(ref, musPlayProvider, (s) => s);
     final bar = SeekBar(
       key: ValueKey(musPStore.curSong?.id),
+      showDuration: showDuration,
       duration: musPStore.curSong?.duration ?? const Duration(seconds: 0),
       position: musStore.position,
       bufferedPosition: musStore.bufferedPosition,

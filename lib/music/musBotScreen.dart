@@ -65,13 +65,13 @@ class _MusBotScreenState extends ConsumerState<MusBotScreen> {
                   child: Row(
                     children: [
                       SizedBox(
-                        height: 55,
-                        width: 55,
+                        height: 45,
+                        width: 45,
                         child: RotatingAlbumCover(
-                          pad: const EdgeInsets.all(3.5),
+                          pad: EdgeInsets.zero,
                           imageUrl: (musP.curSong?.artUri ?? "").toString(),
                           playing: musP.isPlaying,
-                          size: 55,
+                          size: 45,
                         ),
                       ),
                       const SizedBox(width: 10),

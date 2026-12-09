@@ -69,6 +69,9 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
   Stream<Duration> get durationStream => positionStream;
   Duration get currentPosition => _position.value;
 
+  /// 完整下载的音频才算缓存，不能用解码器的缓冲范围判断。
+  bool get isAudioCached => _downloadFraction >= 1;
+
   Future<void> _enqueue(Future<void> Function() operation) {
     final command = _commands.then((_) async {
       if (_disposed) return;

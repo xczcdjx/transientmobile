@@ -1,4 +1,5 @@
 import 'package:audio_service/audio_service.dart';
+import 'package:transientmobile/components/images/rotatingAlbumCover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,48 @@ class _Config extends SysConfigSlice {
 }
 
 void main() {
+  testWidgets(
+      'wide vinyl cover keeps its dimensions and uses the local fallback',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Center(
+          child: RotatingAlbumCover(
+        imageUrl: '',
+        playing: false,
+        size: 280,
+        vinyl: true,
+        pad: EdgeInsets.zero,
+      )),
+    ));
+    await tester.pumpAndSettle();
+    expect(
+        find.image(const AssetImage('assets/images/logo.png')), findsOneWidget);
+    expect(
+        tester.getSize(find.byType(RotatingAlbumCover)), const Size(280, 280));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rotating cover stays circular in a short mini-player slot',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Center(
+        child: SizedBox(
+          width: 55,
+          height: 45,
+          child: RotatingAlbumCover(
+              imageUrl: '', playing: true, size: 55, pad: EdgeInsets.all(3.5)),
+        ),
+      ),
+    ));
+    final initial = tester.getSize(find.byType(RotationTransition));
+    expect(initial.width, initial.height);
+    expect(initial.height, lessThanOrEqualTo(45));
+    await tester.pump(const Duration(seconds: 3));
+    expect(tester.getSize(find.byType(RotationTransition)), initial);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
       'images react to the static domain without altering external links',
       (tester) async {
