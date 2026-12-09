@@ -1,3 +1,4 @@
+import '../pages/settings/logs_page.dart';
 import '../pages/test/liquid_glass_test_page.dart';
 import '../pages/settings/theme_settings_page.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,10 @@ final GoRouter router = GoRouter(
   // refreshListenable: ValueNotifier(context),
   initialLocation: '/',
   routes: [
+    GoRoute(
+      path: Routes.logs,
+      builder: (context, state) => const LogsPage(),
+    ),
     GoRoute(
       path: Routes.liquidGlassTest,
       builder: (context, state) => const LiquidGlassTestPage(),

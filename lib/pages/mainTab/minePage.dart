@@ -63,6 +63,21 @@ class MinePage extends StatelessWidget {
                           onTap: () => context.push(Routes.themeSettings),
                         )),
                         const SizedBox(height: 28),
+                        Text('帮助与反馈',
+                            style: Theme.of(context).textTheme.titleSmall),
+                        const SizedBox(height: 12),
+                        Card(
+                            child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 12),
+                          leading: Icon(Icons.receipt_long_outlined,
+                              color: colors.primary),
+                          title: const Text('运行日志'),
+                          subtitle: const Text('查看、搜索与导出本次启动的日志'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push(Routes.logs),
+                        )),
+                        const SizedBox(height: 28),
                         Text('实验室',
                             style: Theme.of(context).textTheme.titleSmall),
                         const SizedBox(height: 12),

@@ -1,3 +1,4 @@
+import '../utils/app_log.dart';
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart' as legacy;
 import 'package:just_audio/just_audio.dart' as ja;
@@ -73,8 +74,8 @@ class JustAudioPlayback implements legacy.AudioPlayer {
         if (revision != _revision || !fraction.isFinite) return;
         _fraction = fraction.clamp(0.0, 1.0);
         _reportDownload();
-      }, onError: (Object error) {
-        debugPrint('Audio cache download failed: $error');
+      }, onError: (Object error, StackTrace stack) {
+        AppLog.warning('音频缓存下载失败', error, stack);
       });
       audioSource = caching;
     } else {

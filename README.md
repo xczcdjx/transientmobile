@@ -14,3 +14,24 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+
+## 运行日志
+
+“我的 → 运行日志”可查看本次启动的最近 1000 条日志，支持搜索、筛选、复制、清空和导出分享。日志仅存在内存，进程退出后清空；正式版本保留内存日志，控制台输出仅在调试模式启用。
+
+统一入口为 `lib/utils/app_log.dart`：
+
+```dart
+AppLog.info('开始加载播放列表');
+try {
+  // ...
+} catch (error, stack) {
+  AppLog.error('加载播放列表失败', error, stack);
+}
+```
+
+启动入口在同一个 Zone 内初始化 Flutter 并启动应用，捕获未处理的 Dart、Flutter 框架及平台回调异常。播放、缓存和歌词错误也接入统一日志。
+
+Dio 日志仅记录方法、路径、状态码、错误类型和耗时，不记录请求头、查询参数、请求体或响应正文。业务日志请勿手动写入密码、Token 等敏感信息。
+
+使用固定标签的 OpenHarmony `talker_flutter`，导出分享依赖固定提交的鸿蒙 `share_plus` / `share_plus_platform_interface`；当前适配包版本为 7.2.0，覆盖 Talker 声明的 10.x 依赖，使用其兼容的 `Share.shareXFiles` 接口。`path_provider` 复用项目现有鸿蒙实现。请使用 `./flutterw pub get` 和 `./flutterw test`，确保使用项目鸿蒙 SDK。

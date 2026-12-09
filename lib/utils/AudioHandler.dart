@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/foundation.dart';
+import 'app_log.dart';
 import 'package:rxdart/rxdart.dart';
 import 'media_artwork.dart';
 import '../service/just_audio_playback.dart';
@@ -26,8 +26,9 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
     final events = bufferEvents ??
         (_audioPlayer is JustAudioPlayback ? _audioPlayer.bufferEvents : null);
     if (events != null) {
-      _subscriptions.add(events.listen(_onBufferEvent, onError: (Object error) {
-        debugPrint('Audio buffer information unavailable: $error');
+      _subscriptions.add(events.listen(_onBufferEvent,
+          onError: (Object error, StackTrace stack) {
+        AppLog.warning('音频缓冲信息获取失败', error, stack);
       }));
     }
     _ready = _audioPlayer.setReleaseMode(ReleaseMode.stop);
@@ -73,14 +74,14 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
       await operation();
     });
     _commands = command.catchError((Object error, StackTrace stack) {
-      _onError(error);
+      _onError(error, stack);
     });
     return command;
   }
 
-  void _onError(Object error) {
+  void _onError(Object error, [StackTrace? stack]) {
     if (_disposed) return;
-    debugPrint('Audio playback failed: $error');
+    AppLog.error('音频播放失败', error, stack);
     playbackState.add(playbackState.value.copyWith(
       processingState: AudioProcessingState.error,
       playing: false,

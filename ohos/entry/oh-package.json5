@@ -12,6 +12,7 @@
     "audio_session": "file:../har/audio_session.har",
     "audio_service_ohos": "file:../har/audio_service_ohos.har",
     "@ohos/flutter_ohos": "har/flutter.har",
-    "just_audio": "file:../har/just_audio.har"
+    "just_audio": "file:../har/just_audio.har",
+    "share_plus": "file:../har/share_plus.har"
   }
 }

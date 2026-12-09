@@ -1,3 +1,4 @@
+import 'utils/app_log.dart';
 import 'package:transientmobile/utils/HiveUtil.dart';
 
 import 'constants/index.dart';
@@ -14,7 +15,9 @@ import 'utils/preferences_migration.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // late AudioPlayerHandler _audioHandler;
-void main() async {
+void main() => AppLog.run(_startApp);
+
+Future<void> _startApp() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
   await AppGlass.initialize();

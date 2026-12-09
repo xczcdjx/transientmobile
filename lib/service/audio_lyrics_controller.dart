@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:audio_service/audio_service.dart';
-import 'package:flutter/foundation.dart';
+import '../utils/app_log.dart';
 import 'package:rxdart/rxdart.dart';
 import '../models/store/music_state.dart';
 import '../utils/musFun.dart';
@@ -57,9 +57,9 @@ class AudioLyricsController {
       parser = LrcParser.from(text);
       state.add(state.value.copyWith(lyric: text));
       _publishAt(state.value.position);
-    } catch (error) {
+    } catch (error, stack) {
       if (!_disposed && request == _request) {
-        debugPrint('Failed to load lyrics for track $id: $error');
+        AppLog.warning('歌曲 $id 歌词加载失败', error, stack);
       }
     }
   }

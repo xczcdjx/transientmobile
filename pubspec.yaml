@@ -38,6 +38,11 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.6
   dio: ^5.9.0
+  talker_flutter:
+    git:
+      url: https://gitcode.com/hxa-flutter/talker_flutter.git
+      path: packages/talker_flutter
+      ref: 5.1.20-ohos-1.0.0
   just_audio:
     path: third_party/just_audio
   rxdart: ^0.27.7
@@ -76,6 +81,17 @@ dev_dependencies:
   json_serializable: ^6.8.0
 
 dependency_overrides:
+  # Talker's export action uses the Harmony implementation of share_plus.
+  share_plus:
+    git:
+      url: https://gitcode.com/CPF-Flutter/flutter_plus_plugins.git
+      path: packages/share_plus/share_plus
+      ref: cd11ce841e96848b2fa1a858b027978730987805
+  share_plus_platform_interface:
+    git:
+      url: https://gitcode.com/CPF-Flutter/flutter_plus_plugins.git
+      path: packages/share_plus/share_plus_platform_interface
+      ref: cd11ce841e96848b2fa1a858b027978730987805
   audio_session:
     path: third_party/audio_session
   # Local Harmony background playback fixes; see third_party/README.md.
