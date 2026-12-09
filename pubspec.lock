@@ -17,6 +17,13 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "6.4.1"
+  animated_particles:
+    dependency: "direct main"
+    description:
+      path: "../../Flutter/mPackages/animated_particles"
+      relative: true
+    source: path
+    version: "0.1.0"
   ansicolor:
     dependency: transitive
     description:

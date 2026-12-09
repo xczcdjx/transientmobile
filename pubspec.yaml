@@ -73,6 +73,8 @@ dependencies:
     path: '../../Flutter/mPackages/liquid_glass_widgets-1.20.0'
   hive_ce: ^2.24.0
   path_provider: any
+  animated_particles:
+    path: '../../Flutter/mPackages/animated_particles'
 dev_dependencies:
   flutter_test:
     sdk: flutter

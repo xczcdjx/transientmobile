@@ -2,10 +2,9 @@ import '../components/music/quality_selector.dart';
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
-import 'package:flutter_lyric/lyric_ui/lyric_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:transientmobile/components/music/comPlaySeek.dart';
-import 'package:transientmobile/music/newlyricScreen.dart';
+import 'package:transientmobile/music/steerLyricWidget.dart';
 import 'package:transientmobile/service/play_list_controller.dart';
 import 'package:transientmobile/utils/NetImage.dart';
 import '../components/music/comControl.dart';
@@ -97,16 +96,8 @@ class MusScreen extends ConsumerWidget {
                       ),
                     ),
                     SizedBox(height: 20,),
-                    SizedBox(
-                      child: NewLyricScreen(
-                        lycTextAlign: LyricAlign.CENTER,
-                        size: Size(double.infinity, 60),
-                        hideSkipPlay: true,
-                        defaultSize: 18,
-                        lineGap: 15,
-                        defaultExtSize: 13,
-                      ),
-                      height: 60,
+                    const Expanded(
+                      child: SteerLyricWidget(),
                     )
                   ],
                 );

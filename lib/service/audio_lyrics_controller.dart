@@ -77,6 +77,8 @@ class AudioLyricsController {
     // Compare content, not elapsed time: backwards seeks must update immediately.
     if (line == _lastLine) return;
     _lastLine = line;
+    // Cover 页与系统状态栏共用同一次时间匹配得到的当前歌词。
+    state.add(state.value.copyWith(currentLyric: line ?? ''));
     publishLine(id, line);
   }
 

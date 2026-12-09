@@ -7,11 +7,11 @@
         "material": {
           "certpath": "/Users/zhiqiangli/.ohos/config/default_ohos_U7hUK6OrnGDEkCLFdy3zgc1MsoX2ShjT2v6PqyFL3z4=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B86D5BBC056935710B48C862D3BCEF63CD09AA3CA7DDE6AC9E7A88CA2EA5C55E7D2838916F8EB62",
+          "keyPassword": "0000001B6FB2CC1BE9AF130367B149AEE7A21ABA3F0C1DD6A1DC8129CDA22B7971181C50F63D81BC2CE886",
           "profile": "/Users/zhiqiangli/.ohos/config/default_ohos_U7hUK6OrnGDEkCLFdy3zgc1MsoX2ShjT2v6PqyFL3z4=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "/Users/zhiqiangli/.ohos/config/default_ohos_U7hUK6OrnGDEkCLFdy3zgc1MsoX2ShjT2v6PqyFL3z4=.p12",
-          "storePassword": "0000001B843F2ECA7DDA6F951396934155665DCD3DED00A551BF20EDF3734C52B9B7C06513E745731FA735"
+          "storePassword": "0000001B34D23F288B7390D87532FF0A125C08A15B3643F076A0B7FE9D9004AD251644E8104112229AA0EB"
         }
       },
       {

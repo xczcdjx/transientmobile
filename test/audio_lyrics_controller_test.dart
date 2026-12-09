@@ -78,14 +78,18 @@ void main() {
         const MediaItem(id: 'a', title: 'song', artist: 'metadata update'));
     positions.add(const Duration(milliseconds: 1100));
     await flush();
+    expect(controller.state.value.currentLyric, 'first');
     positions.add(const Duration(milliseconds: 1500));
     await flush();
     positions.add(const Duration(seconds: 3));
     await flush();
+    expect(controller.state.value.currentLyric, 'second');
     positions.add(const Duration(milliseconds: 1200));
     await flush();
+    expect(controller.state.value.currentLyric, 'first');
     positions.add(Duration.zero);
     await flush();
+    expect(controller.state.value.currentLyric, '');
     expect(loads, 1);
     expect(lines, [null, 'first', 'second', 'first', null]);
     await controller.dispose();
@@ -114,6 +118,7 @@ void main() {
     requests['a']!.complete('[00:00]A');
     await flush();
     expect(controller.state.value.lyric, '[00:00]B');
+    expect(controller.state.value.currentLyric, 'B');
     expect(lines, ['a:null', 'b:null', 'b:B']);
     media.add(const MediaItem(id: 'c', title: 'C'));
     await flush();
@@ -145,6 +150,7 @@ void main() {
     positions.add(const Duration(seconds: 2));
     await flush();
     expect(controller.state.value.lyric, '');
+    expect(controller.state.value.currentLyric, '');
     expect(controller.state.value.position, const Duration(seconds: 2));
     await controller.dispose();
     await media.close();
