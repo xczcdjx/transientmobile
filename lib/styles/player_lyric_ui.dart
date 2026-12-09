@@ -12,12 +12,8 @@ class PlayerLyricUI extends UINetease {
       super.bias});
 
   final ColorScheme colors;
-  bool get _light => colors.brightness == Brightness.light;
 
-  @override
-  TextStyle getPlayingMainTextStyle() => _light
-      ? super.getPlayingMainTextStyle().copyWith(color: colors.onSurface)
-      : super.getPlayingMainTextStyle();
+  bool get _light => colors.brightness == Brightness.light;
 
   @override
   TextStyle getOtherMainTextStyle() => _light
@@ -27,16 +23,21 @@ class PlayerLyricUI extends UINetease {
       : super.getOtherMainTextStyle();
 
   @override
-  TextStyle getPlayingExtTextStyle() => _light
-      ? super.getPlayingExtTextStyle().copyWith(color: colors.onSurfaceVariant)
-      : super.getPlayingExtTextStyle();
-
-  @override
   TextStyle getOtherExtTextStyle() => _light
       ? super.getOtherExtTextStyle().copyWith(color: colors.onSurfaceVariant)
       : super.getOtherExtTextStyle();
 
   @override
-  Color getLyricHightlightColor() =>
-      _light ? colors.primary : super.getLyricHightlightColor();
+  TextStyle getPlayingMainTextStyle() =>
+      super.getPlayingMainTextStyle().copyWith(
+            color: colors.primary,
+          );
+
+  @override
+  TextStyle getPlayingExtTextStyle() => super.getPlayingExtTextStyle().copyWith(
+        color: colors.primary.withValues(alpha: 0.8),
+      );
+
+  @override
+  Color getLyricHightlightColor() => colors.primary;
 }
