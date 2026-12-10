@@ -13,6 +13,8 @@
     "audio_service_ohos": "file:../har/audio_service_ohos.har",
     "@ohos/flutter_ohos": "har/flutter.har",
     "just_audio": "file:../har/just_audio.har",
-    "share_plus": "file:../har/share_plus.har"
+    "share_plus": "file:../har/share_plus.har",
+    "webview_flutter_ohos": "file:../har/webview_flutter_ohos.har",
+    "url_launcher_ohos": "file:../har/url_launcher_ohos.har"
   }
 }

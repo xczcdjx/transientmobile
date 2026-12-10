@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:transientmobile/models/router/LoginPageEntity.dart';
 import 'package:transientmobile/pages/auth/LoginPage.dart';
 import 'package:transientmobile/pages/auth/RegistryPage.dart';
@@ -84,5 +85,25 @@ final GoRouter router = GoRouter(
       path: Routes.settingList,
       builder: (context, state) => SettingListPage(),
     ),
+    /*GoRoute(
+      path: Routes.settingList,
+      pageBuilder: (context, state) => CustomTransitionPage<void>(
+        key: state.pageKey,
+        transitionDuration: const Duration(milliseconds: 280),
+        reverseTransitionDuration: const Duration(milliseconds: 240),
+        child: const SettingListPage(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          // Only move the incoming settings page; keep the music page still.
+          return SlideTransition(
+            position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+                .chain(CurveTween(curve: Curves.easeOutCubic))
+                .animate(animation),
+            child: child,
+          );
+        },
+      ),
+    ),*/
   ],
 );
+
+

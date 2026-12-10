@@ -13,9 +13,8 @@ class SettingListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar:
-          AppBar(title: const Text('我的'), backgroundColor: Colors.transparent),
+      // backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(title: const Text('设置')),
       body: Column(
         children: [
           Expanded(
