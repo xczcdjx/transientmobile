@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:transientmobile/hooks/useStore.dart';
+import 'package:transientmobile/store/index.dart';
 
 import '../../router/routes.dart';
 
@@ -12,48 +15,52 @@ class SettingListPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar:
-      AppBar(title: const Text('我的'), backgroundColor: Colors.transparent),
-      body: ListView(
-          padding: EdgeInsets.fromLTRB(
-              24, 16, 24, 28 + MediaQuery.paddingOf(context).bottom),
-          children: [
-            Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(children: [
-                          CircleAvatar(
-                              radius: 30,
-                              backgroundColor:
-                              colors.primary.withValues(alpha: 0.12),
-                              child: Icon(Icons.headphones_rounded,
-                                  color: colors.primary, size: 30)),
-                          const SizedBox(width: 18),
-                          Expanded(
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
+          AppBar(title: const Text('我的'), backgroundColor: Colors.transparent),
+      body: Column(
+        children: [
+          Expanded(
+              child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                      24, 16, 24, 28 + MediaQuery.paddingOf(context).bottom),
+                  children: [
+                Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(children: [
+                              CircleAvatar(
+                                  radius: 30,
+                                  backgroundColor:
+                                      colors.primary.withValues(alpha: 0.12),
+                                  child: Icon(Icons.headphones_rounded,
+                                      color: colors.primary, size: 30)),
+                              const SizedBox(width: 18),
+                              Expanded(
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
                                     Text('随心听，慢慢发现',
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleLarge
                                             ?.copyWith(
-                                            fontWeight: FontWeight.w600)),
+                                                fontWeight: FontWeight.w600)),
                                     const SizedBox(height: 6),
                                     Text('把音乐调成你喜欢的样子',
                                         style: TextStyle(
                                             color: colors.onSurfaceVariant)),
                                   ])),
-                        ]),
-                        const SizedBox(height: 32),
-                        Text('个性化',
-                            style: Theme.of(context).textTheme.titleSmall),
-                        const SizedBox(height: 12),
-                        Card(
-                            child: ListTile(
+                            ]),
+                            const SizedBox(height: 32),
+                            Text('个性化',
+                                style: Theme.of(context).textTheme.titleSmall),
+                            const SizedBox(height: 12),
+                            Card(
+                                child: ListTile(
                               contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 20, vertical: 12),
                               leading: Icon(Icons.palette_outlined,
@@ -63,12 +70,12 @@ class SettingListPage extends StatelessWidget {
                               trailing: const Icon(Icons.chevron_right),
                               onTap: () => context.push(Routes.themeSettings),
                             )),
-                        const SizedBox(height: 28),
-                        Text('帮助与反馈',
-                            style: Theme.of(context).textTheme.titleSmall),
-                        const SizedBox(height: 12),
-                        Card(
-                            child: ListTile(
+                            const SizedBox(height: 28),
+                            Text('帮助与反馈',
+                                style: Theme.of(context).textTheme.titleSmall),
+                            const SizedBox(height: 12),
+                            Card(
+                                child: ListTile(
                               contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 20, vertical: 12),
                               leading: Icon(Icons.receipt_long_outlined,
@@ -78,31 +85,86 @@ class SettingListPage extends StatelessWidget {
                               trailing: const Icon(Icons.chevron_right),
                               onTap: () => context.push(Routes.logs),
                             )),
-                        const SizedBox(height: 28),
-                        Text('实验室',
-                            style: Theme.of(context).textTheme.titleSmall),
-                        const SizedBox(height: 12),
-                        Card(
-                            child: Column(children: [
+                            const SizedBox(height: 28),
+                            Text('实验室',
+                                style: Theme.of(context).textTheme.titleSmall),
+                            const SizedBox(height: 12),
+                            Card(
+                                child: Column(children: [
                               ListTile(
                                 contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 20, vertical: 10),
-                                leading: Icon(Icons.blur_on, color: colors.primary),
+                                leading:
+                                    Icon(Icons.blur_on, color: colors.primary),
                                 title: const Text('液态玻璃测试'),
                                 subtitle: const Text('对比画质与交互效果'),
                                 trailing: const Icon(Icons.chevron_right),
-                                onTap: () => context.push(Routes.liquidGlassTest),
+                                onTap: () =>
+                                    context.push(Routes.liquidGlassTest),
                               ),
-                              const Divider(height: 1, indent: 20, endIndent: 20),
+                              const Divider(
+                                  height: 1, indent: 20, endIndent: 20),
                               ListTile(
                                   leading: const Icon(Icons.science_outlined),
                                   title: const Text('其他演示'),
                                   trailing: const Icon(Icons.chevron_right),
                                   onTap: () => context.push(Routes.test2)),
                             ])),
-                      ]),
-                )),
-          ]),
+                          ]),
+                    )),
+              ])),
+          Consumer(builder: (context, ref, child) {
+            final dispatch = useDispatch(ref, userProvider);
+            final user = useSelector(ref, userProvider, (s) => s);
+            return user.isLogin
+                ? Container(
+                    height: 50,
+                    // width: double.infinity,
+                    child: TextButton(
+                      onPressed: () async {
+                        final result = await showDialog<bool>(
+                          context: context,
+                          barrierDismissible: false,
+                          builder: (context) {
+                            return AlertDialog(
+                              title: const Text('退出登录'),
+                              content: const Text('确定要退出当前账号吗？'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.pop(context, false);
+                                  },
+                                  child: const Text('取消'),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.pop(context, true);
+                                  },
+                                  child: const Text(
+                                    '确定退出',
+                                    style: TextStyle(color: Colors.red),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+
+                        if (result == true) {
+                          await dispatch.onLogout();
+                          context.pop();
+                        }
+                      },
+                      child: const Text(
+                        '退出登录',
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  )
+                : Container();
+          })
+        ],
+      ),
     );
   }
 }

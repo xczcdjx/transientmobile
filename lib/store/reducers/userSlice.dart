@@ -75,6 +75,18 @@ class UserSlice extends StateNotifier<UserStore> {
     }
   }
 
+  Future<void> onLogout() async {
+    try {
+      await _http.safeGetJson<BaseRes<void>>(UserU.logout,
+          fromJson: BaseRes.voidDecoder);
+      showToast("当前${state.info.username}用户已下线");
+    } on ApiRequestException catch (e) {
+      AppLog.error(e.message);
+    } finally {
+      clear();
+    }
+  }
+
   Future<void> setToken(String token) async {
     if (token.trim().isEmpty) {
       await clear();
