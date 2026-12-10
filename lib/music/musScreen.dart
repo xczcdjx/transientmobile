@@ -1,3 +1,5 @@
+import 'package:transientmobile/extensions/assetsImage.dart';
+
 import '../components/music/quality_selector.dart';
 import 'dart:async';
 
@@ -35,7 +37,7 @@ class MusScreen extends ConsumerWidget {
                 if (mediaItem == null) return const SizedBox();
                 final coverUrl = mediaItem.artUri?.toString().trim() ?? '';
                 final fallbackCover = Image.asset(
-                  'assets/images/logo.png',
+                  'logo'.imgStr(),
                   fit: BoxFit.contain,
                 );
                 return Column(

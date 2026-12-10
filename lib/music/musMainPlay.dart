@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:transientmobile/extensions/assetsImage.dart';
 import 'package:transientmobile/extensions/customColors.dart';
 import 'package:transientmobile/music/musLyricScreen.dart';
 import 'package:transientmobile/music/tableMusScreen.dart';
@@ -89,7 +90,7 @@ class _MusMainPlayState extends ConsumerState<MusMainPlay> {
     ];*/
     final coverUrl = musPStore.curSong?.artUri?.toString().trim() ?? '';
     final fallbackBackground = Image.asset(
-      'assets/images/logo.png',
+      'logo'.imgStr(),
       width: double.infinity,
       height: double.infinity,
       fit: BoxFit.cover,

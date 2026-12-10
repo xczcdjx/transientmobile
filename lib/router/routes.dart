@@ -1,5 +1,6 @@
 class Routes {
   static const logs = '/settings/logs';
+  static const settingList = '/settingList';
   static const liquidGlassTest = '/test/liquid-glass';
   static const themeSettings = '/settings/theme';
   static const home = '/';

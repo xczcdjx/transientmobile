@@ -1,6 +1,7 @@
 import 'package:transientmobile/models/router/LoginPageEntity.dart';
 import 'package:transientmobile/pages/auth/LoginPage.dart';
 import 'package:transientmobile/pages/auth/RegistryPage.dart';
+import 'package:transientmobile/pages/settings/setting_list_page.dart';
 import 'package:transientmobile/pages/webview/LinkWebviewPage.dart';
 import 'package:transientmobile/router/RouterParams.dart';
 
@@ -78,6 +79,10 @@ final GoRouter router = GoRouter(
           title: title,
         );
       },
+    ),
+    GoRoute(
+      path: Routes.settingList,
+      builder: (context, state) => SettingListPage(),
     ),
   ],
 );
