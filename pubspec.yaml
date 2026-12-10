@@ -38,6 +38,11 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.6
   dio: ^5.9.0
+  connectivity_plus:
+    git:
+      url: https://gitcode.com/CPF-Flutter/flutter_plus_plugins.git
+      path: packages/connectivity_plus/connectivity_plus
+      ref: cd11ce841e96848b2fa1a858b027978730987805
   talker_flutter:
     git:
       url: https://gitcode.com/hxa-flutter/talker_flutter.git

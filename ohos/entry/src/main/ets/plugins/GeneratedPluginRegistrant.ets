@@ -6,6 +6,7 @@ import PathProviderPlugin from 'path_provider_ohos';
 import SharedPreferencesPlugin from 'shared_preferences_ohos';
 import JustAudioOhosPlugin from 'just_audio';
 import AudioSessionPlugin from 'audio_session';
+import ConnectivityPlugin from 'connectivity_plus';
 import AudioplayersPlugin from 'audioplayers_ohos';
 import AudioServicePlugin from 'audio_service_ohos';
 
@@ -28,6 +29,7 @@ export class GeneratedPluginRegistrant {
       flutterEngine.getPlugins()?.add(new SharedPreferencesPlugin());
       flutterEngine.getPlugins()?.add(new JustAudioOhosPlugin());
       flutterEngine.getPlugins()?.add(new AudioSessionPlugin());
+      flutterEngine.getPlugins()?.add(new ConnectivityPlugin());
       flutterEngine.getPlugins()?.add(new AudioplayersPlugin());
       flutterEngine.getPlugins()?.add(new AudioServicePlugin());
     } catch (e) {

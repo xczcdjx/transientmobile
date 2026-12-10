@@ -6,6 +6,7 @@ import 'styles/app_glass.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'widgets/request_error_host.dart';
+import 'widgets/network_status_banner.dart';
 import 'package:transientmobile/router/index.dart';
 import 'package:transientmobile/service/audioHandlerService.dart';
 import 'package:transientmobile/store/index.dart';
@@ -68,8 +69,12 @@ class MyApp extends ConsumerWidget {
       locale: context.locale,
       routerConfig: router,
       title: 'Transient',
-      builder: (context, child) =>
-          AppGlass.wrap(child ?? const SizedBox.shrink()),
+      builder: (context, child) => AppGlass.wrap(NetworkStatusBanner(
+          // 网络恢复时重新调用系统配置接口
+          onNetworkAvailable: (restored) => ref
+              .read(sysConfigProvider.notifier)
+              .initConfig(onlyIfMissing: !restored),
+          child: child ?? const SizedBox.shrink())),
     );
   }
 }
