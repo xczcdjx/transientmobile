@@ -96,6 +96,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('short lyrics skip dissolve and clear the previous particles',
+      (tester) async {
+    double opacity() => tester
+        .widget<FadeTransition>(find.byType(FadeTransition).last)
+        .opacity
+        .value;
+
+    await tester.pumpWidget(host('Stable line'));
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpWidget(host('Short line'));
+    expect(opacity(), 1);
+    // 让短句也完成采样，确保跳过由显示时长决定，而非采样未完成。
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(opacity(), greaterThan(0));
+    await tester.pumpWidget(host('Another short line'));
+    expect(find.text('Another short line'), findsOneWidget);
+    expect(opacity(), 0, reason: '短句切换时应立即清掉旧的粒子残影');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(opacity(), 0);
+
+    // 快速切换后，停留足够久的歌词仍可正常消散。
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpWidget(host('Final line'));
+    expect(opacity(), 1);
+    final controller =
+        tester.widget<ParticleField>(find.byType(ParticleField)).controller;
+    final before = controller.engine.points.toList();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(controller.engine.points.toList(), isNot(equals(before)),
+        reason: '恢复消散后粒子仍应正常移动');
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('rapid changes and disposal do not wait for sampling',
       (tester) async {
     await tester.pumpWidget(host('First line'));

@@ -31,6 +31,7 @@ class ParticleLyricText extends StatefulWidget {
 class _ParticleLyricTextState extends State<ParticleLyricText>
     with SingleTickerProviderStateMixin {
   static const _particleCount = 1800;
+  static const _minDisplayDuration = Duration(seconds: 1);
   static const _textAreaHeight = 60.0;
   final _controller = ParticleFieldController(
     config: const ParticleFieldConfig(
@@ -46,6 +47,7 @@ class _ParticleLyricTextState extends State<ParticleLyricText>
   late final AnimationController _dissolve;
   late final Animation<double> _opacity;
   int _request = 0;
+  late Duration _textShownAt;
   Size? _size;
   TextStyle? _style;
   String? _preparedText;
@@ -57,6 +59,7 @@ class _ParticleLyricTextState extends State<ParticleLyricText>
   @override
   void initState() {
     super.initState();
+    _textShownAt = WidgetsBinding.instance.currentFrameTimeStamp;
     _dissolve = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 650),
@@ -81,7 +84,15 @@ class _ParticleLyricTextState extends State<ParticleLyricText>
   void didUpdateWidget(covariant ParticleLyricText oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.text == widget.text) return;
-    _scatter(oldWidget.text.trim());
+    final now = WidgetsBinding.instance.currentFrameTimeStamp;
+    final displayDuration = now - _textShownAt;
+    _textShownAt = now;
+    if (displayDuration >= _minDisplayDuration) {
+      _scatter(oldWidget.text.trim());
+    } else {
+      // 短句直接切换，同时隐藏上一轮尚未结束的消散，避免底部残影。
+      _dissolve.value = 1;
+    }
     _schedulePreparation();
   }
 
@@ -93,6 +104,7 @@ class _ParticleLyricTextState extends State<ParticleLyricText>
         previousText != _preparedText ||
         points == null ||
         size == null) {
+      _dissolve.value = 1;
       return;
     }
 
@@ -201,6 +213,7 @@ class _ParticleLyricTextState extends State<ParticleLyricText>
   void activate() {
     super.activate();
     _dissolve.value = 1;
+    _textShownAt = WidgetsBinding.instance.currentFrameTimeStamp;
     _schedulePreparation();
   }
 
