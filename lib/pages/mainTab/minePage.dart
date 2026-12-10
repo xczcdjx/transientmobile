@@ -68,9 +68,9 @@ class _MinePageState extends ConsumerState<MinePage> {
   Widget build(BuildContext context) {
     _scheduleTitleUpdate();
     final user = ref.watch(userProvider);
-    final loggedIn = user.token?.isNotEmpty == true;
+    final loggedIn = user.isLogin;
     final colors = Theme.of(context).colorScheme;
-    final avatar = user.info.avatar?.trim() ?? '';
+    final avatar = loggedIn ? user.info.avatar?.trim() ?? '' : '';
     final name = user.info.nickname?.trim();
     final displayName = loggedIn
         ? (name?.isNotEmpty == true ? name! : user.info.username ?? '音乐爱好者')
@@ -78,14 +78,19 @@ class _MinePageState extends ConsumerState<MinePage> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     const likedQuery = (path: MineU.favorite, type: '1', page: 1);
     Widget fallback() => Image.asset('logo'.imgStr(), fit: BoxFit.cover);
-    Widget avatarImage() => avatar.isEmpty
-        ? fallback()
-        : NetImage(
-            url: avatar,
-            fit: BoxFit.cover,
-            cache: true,
-            loadingWidget: (_, __) => fallback(),
-            errorWidget: (_, __, ___) => fallback());
+    Widget avatarImage() => !loggedIn
+        ? ColoredBox(
+            color: colors.surfaceContainerHighest,
+            child: Icon(Icons.person_rounded,
+                color: colors.onSurfaceVariant, size: 40))
+        : avatar.isEmpty
+            ? fallback()
+            : NetImage(
+                url: avatar,
+                fit: BoxFit.cover,
+                cache: true,
+                loadingWidget: (_, __) => fallback(),
+                errorWidget: (_, __, ___) => fallback());
     Future<void> refresh() async {
       ref.invalidate(minePageProvider);
       if (loggedIn) {
@@ -154,7 +159,8 @@ class _MinePageState extends ConsumerState<MinePage> {
         child: SingleChildScrollView(
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.only(bottom: bottom),
+          padding: EdgeInsets.only(
+              bottom: (bottom - 20).clamp(0.0, double.infinity)),
           child: Column(children: [
             SizedBox(
                 height: 310 + MediaQuery.paddingOf(context).top,
@@ -166,7 +172,10 @@ class _MinePageState extends ConsumerState<MinePage> {
                                   sigmaX: 60,
                                   sigmaY: 60,
                                   tileMode: TileMode.clamp),
-                              child: avatarImage()))),
+                              child: loggedIn
+                                  ? avatarImage()
+                                  : ColoredBox(
+                                      color: colors.surfaceContainerHighest)))),
                   Positioned.fill(
                       child: DecoratedBox(
                           decoration: BoxDecoration(
@@ -204,9 +213,12 @@ class _MinePageState extends ConsumerState<MinePage> {
                                 ?.copyWith(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                         Text(
-                            user.info.desc?.trim().isNotEmpty == true
+                            loggedIn &&
+                                    user.info.desc?.trim().isNotEmpty == true
                                 ? user.info.desc!.trim()
-                                : '让喜欢的音乐，陪伴每一天',
+                                : loggedIn
+                                    ? '让喜欢的音乐，陪伴每一天'
+                                    : '登录后同步喜欢的歌曲和专属歌单',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
@@ -216,7 +228,7 @@ class _MinePageState extends ConsumerState<MinePage> {
                               padding: const EdgeInsets.only(top: 12),
                               child: FilledButton(
                                   onPressed: () => context.push(Routes.login),
-                                  child: const Text('登录 / 注册'))),
+                                  child: const Text('立即登录'))),
                       ])),
                 ])),
             MineMusicSection(

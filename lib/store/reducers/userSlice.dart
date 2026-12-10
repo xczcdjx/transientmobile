@@ -5,6 +5,8 @@ class UserStore {
   final String? token;
 
   UserStore({this.token, this.info = const UserEntity()});
+
+  bool get isLogin => token?.trim().isNotEmpty ?? false;
 }
 
 class UserSlice extends StateNotifier<UserStore> {
@@ -14,7 +16,7 @@ class UserSlice extends StateNotifier<UserStore> {
 
   final _http = Http();
 
-  bool get isLogin => state.token?.isNotEmpty ?? false;
+  bool get isLogin => state.isLogin;
 
   static UserStore _restore() {
     final saved =

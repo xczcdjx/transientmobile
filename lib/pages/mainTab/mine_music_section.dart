@@ -104,26 +104,45 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(children: [
-                if (_filter == _MusicFilter.all ||
-                    _filter == _MusicFilter.liked)
-                  _liked(context),
-                if (widget.loggedIn) ...[
-                  Offstage(
-                      offstage: _filter != _MusicFilter.all &&
-                          _filter != _MusicFilter.created,
-                      child: const MineLibrary(path: MusicU.musList)),
-                  Offstage(
-                      offstage: _filter != _MusicFilter.all &&
-                          _filter != _MusicFilter.saved,
-                      child: const MineLibrary(
-                          path: MineU.favorite, type: '3', saved: true)),
-                ] else if (_filter != _MusicFilter.liked)
-                  Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 32),
-                      child: Text('登录后查看你的歌单',
-                          style: TextStyle(color: colors.onSurfaceVariant))),
-              ]),
+              child: !widget.loggedIn
+                  ? SizedBox(
+                      width: double.infinity,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 36, horizontal: 16),
+                        child: Column(children: [
+                          Icon(Icons.library_music_outlined,
+                              size: 42,
+                              color: colors.onSurfaceVariant
+                                  .withValues(alpha: .5)),
+                          const SizedBox(height: 16),
+                          Text('登录后，开启你的音乐收藏',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 8),
+                          Text('喜欢的歌曲、创建和收藏的歌单都会在这里',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  color: colors.onSurfaceVariant)),
+                        ]),
+                      ))
+                  : Column(children: [
+                      if (_filter == _MusicFilter.all ||
+                          _filter == _MusicFilter.liked)
+                        _liked(context),
+                      Offstage(
+                          offstage: _filter != _MusicFilter.all &&
+                              _filter != _MusicFilter.created,
+                          child: const MineLibrary(path: MusicU.musList)),
+                      Offstage(
+                          offstage: _filter != _MusicFilter.all &&
+                              _filter != _MusicFilter.saved,
+                          child: const MineLibrary(
+                              path: MineU.favorite, type: '3', saved: true)),
+                    ]),
             ),
           ]),
         ),
@@ -134,10 +153,6 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
   Widget _liked(BuildContext context) {
     const query = (path: MineU.favorite, type: '1', page: 1);
     final liked = ref.watch(minePageProvider(query));
-    if (!widget.loggedIn) {
-      return const MinePlaylistRow(
-          title: '我喜欢的音乐', subtitle: '歌单 · 登录后查看', liked: true);
-    }
     return liked.when(
       data: (data) => MinePlaylistRow(
           title: '我喜欢的音乐',

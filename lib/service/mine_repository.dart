@@ -12,7 +12,7 @@ final minePageProvider = FutureProvider.autoDispose
     .family<SearchResultsPage, ({String path, String type, int page})>(
         (ref, query) async {
   final session = ref.watch(userProvider);
-  if (session.token?.isNotEmpty != true) {
+  if (!session.isLogin) {
     return const SearchResultsPage(records: [], total: 0);
   }
   final token = CancelToken();
