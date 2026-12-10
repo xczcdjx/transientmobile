@@ -1122,6 +1122,31 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.3.2"
+  url_launcher:
+    dependency: "direct main"
+    description:
+      path: "packages/url_launcher/url_launcher"
+      ref: "url_launcher_v6.3.2-ohos-1.0.2"
+      resolved-ref: f31db0d72e7a1d91dd023325a23dc2fba4b6ce4b
+      url: "https://gitcode.com/CPF-Flutter/flutter_packages.git"
+    source: git
+    version: "6.3.2"
+  url_launcher_android:
+    dependency: transitive
+    description:
+      name: url_launcher_android
+      sha256: "3bb000251e55d4a209aa0e2e563309dc9bb2befea2295fd0cec1f51760aac572"
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "6.3.29"
+  url_launcher_ios:
+    dependency: transitive
+    description:
+      name: url_launcher_ios
+      sha256: cfde38aa257dae62ffe79c87fab20165dfdf6988c1d31b58ebf59b9106062aad
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "6.3.6"
   url_launcher_linux:
     dependency: transitive
     description:
@@ -1130,6 +1155,23 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "3.2.2"
+  url_launcher_macos:
+    dependency: transitive
+    description:
+      name: url_launcher_macos
+      sha256: "368adf46f71ad3c21b8f06614adb38346f193f3a59ba8fe9a2fd74133070ba18"
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "3.2.5"
+  url_launcher_ohos:
+    dependency: transitive
+    description:
+      path: "packages/url_launcher/url_launcher_ohos"
+      ref: "br_url_launcher-v6.3.2_ohos"
+      resolved-ref: ae4494a78db5a9e0fe760b0eba9231605ae45716
+      url: "https://gitcode.com/openharmony-tpc/flutter_packages.git"
+    source: git
+    version: "6.3.2"
   url_launcher_platform_interface:
     dependency: transitive
     description:
@@ -1234,6 +1276,51 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "3.0.3"
+  webview_flutter:
+    dependency: "direct main"
+    description:
+      path: "packages/webview_flutter/webview_flutter"
+      ref: "webview_flutter-v4.13.0-ohos-1.0.2"
+      resolved-ref: "5a9d0055772c7973712c0eaaf2de0e5f0749f8b9"
+      url: "https://gitcode.com/CPF-Flutter/flutter_packages.git"
+    source: git
+    version: "4.13.0"
+  webview_flutter_android:
+    dependency: transitive
+    description:
+      path: "packages/webview_flutter/webview_flutter_android"
+      ref: "5a9d0055772c7973712c0eaaf2de0e5f0749f8b9"
+      resolved-ref: "5a9d0055772c7973712c0eaaf2de0e5f0749f8b9"
+      url: "https://gitcode.com/CPF-Flutter/flutter_packages.git"
+    source: git
+    version: "4.7.0"
+  webview_flutter_ohos:
+    dependency: transitive
+    description:
+      path: "packages/webview_flutter/webview_flutter_ohos"
+      ref: "5a9d0055772c7973712c0eaaf2de0e5f0749f8b9"
+      resolved-ref: "5a9d0055772c7973712c0eaaf2de0e5f0749f8b9"
+      url: "https://gitcode.com/CPF-Flutter/flutter_packages.git"
+    source: git
+    version: "4.7.0"
+  webview_flutter_platform_interface:
+    dependency: transitive
+    description:
+      path: "packages/webview_flutter/webview_flutter_platform_interface"
+      ref: "5a9d0055772c7973712c0eaaf2de0e5f0749f8b9"
+      resolved-ref: "5a9d0055772c7973712c0eaaf2de0e5f0749f8b9"
+      url: "https://gitcode.com/CPF-Flutter/flutter_packages.git"
+    source: git
+    version: "2.13.1"
+  webview_flutter_wkwebview:
+    dependency: transitive
+    description:
+      path: "packages/webview_flutter/webview_flutter_wkwebview"
+      ref: "5a9d0055772c7973712c0eaaf2de0e5f0749f8b9"
+      resolved-ref: "5a9d0055772c7973712c0eaaf2de0e5f0749f8b9"
+      url: "https://gitcode.com/CPF-Flutter/flutter_packages.git"
+    source: git
+    version: "3.22.0"
   win32:
     dependency: transitive
     description:
@@ -1267,5 +1354,5 @@ packages:
     source: hosted
     version: "3.1.3"
 sdks:
-  dart: ">=3.8.0 <4.0.0"
+  dart: ">=3.9.0 <4.0.0"
   flutter: ">=3.35.7"

@@ -1,5 +1,8 @@
 library store;
 
+import 'package:oktoast/oktoast.dart';
+
+import '../models/req/user_entity.dart';
 import '../service/playback_sources_controller.dart';
 import '../service/music_playback_repository.dart';
 
@@ -41,6 +44,8 @@ part 'reducers/musPlaySlice.dart';
 
 part 'reducers/sysConfigSlice.dart';
 
+part 'reducers/userSlice.dart';
+
 final playbackSourcesProvider =
     StateNotifierProvider<PlaybackSourcesController, PlaybackSourcesState>(
         (ref) => PlaybackSourcesController(
@@ -54,6 +59,8 @@ final playbackSourcesProvider =
             ));
 
 // 基数据类型
+final userProvider =
+    StateNotifierProvider<UserSlice, UserStore>((ref) => UserSlice());
 final sysConfigProvider =
     StateNotifierProvider<SysConfigSlice, SysConfigEntity>(
   (ref) => SysConfigSlice(),

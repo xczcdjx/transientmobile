@@ -19,9 +19,9 @@ class PageRes<T> {
 
   /// fromJson 需要传入解析 T 的方法
   factory PageRes.fromJson(
-      Map<String, dynamic> json,
-      T Function(dynamic json) fromJsonT,
-      ) {
+    Map<String, dynamic> json,
+    T Function(dynamic json) fromJsonT,
+  ) {
     return PageRes<T>(
       pageNo: json['pageNo'] ?? 1,
       pageSize: json['pageSize'] ?? 10,
@@ -31,8 +31,8 @@ class PageRes<T> {
   }
 
   Map<String, dynamic> toJson(
-      dynamic Function(T value) toJsonT,
-      ) {
+    dynamic Function(T value) toJsonT,
+  ) {
     return {
       'pageNo': pageNo,
       'pageSize': pageSize,
@@ -52,48 +52,47 @@ class BaseRes<T> {
   bool get ok => code == 200;
 
   factory BaseRes.fromJson(
-      Map<String, dynamic> json,
-      T Function(Object? json) dataFromJson,
-      ) {
+    Map<String, dynamic> json,
+    T Function(Object? json) dataFromJson,
+  ) {
     final rawData = json['data'];
 
     return BaseRes<T>(
       code: json['code'] as int? ?? -1,
-      message: json['message']?.toString() ?? '',
-      data: rawData == null ? null : dataFromJson(rawData),
+      message: (json['msg'] ?? json['message'])?.toString() ?? '',
+      data:
+          json['code'] != 200 || rawData == null ? null : dataFromJson(rawData),
     );
   }
 
   static BaseRes<R> Function(Object? json) decoder<R>(
-      R Function(Map<String, dynamic> json) dataFromJson,
-      ) {
+    R Function(Map<String, dynamic> json) dataFromJson,
+  ) {
     return (json) {
       return BaseRes<R>.fromJson(
         json as Map<String, dynamic>,
-            (data) => dataFromJson(data as Map<String, dynamic>),
+        (data) => dataFromJson(data as Map<String, dynamic>),
       );
     };
   }
 
   static BaseRes<List<R>> Function(Object? json) listDecoder<R>(
-      R Function(Map<String, dynamic> json) dataFromJson,
-      ) {
+    R Function(Map<String, dynamic> json) dataFromJson,
+  ) {
     return (json) {
       return BaseRes<List<R>>.fromJson(json as Map<String, dynamic>, (data) {
         if (data is! List) {
           throw const FormatException('Expected response data to be a list.');
         }
 
-        return data
-            .map((item) {
+        return data.map((item) {
           if (item is! Map) {
             throw const FormatException(
               'Expected each list item to be an object.',
             );
           }
           return dataFromJson(Map<String, dynamic>.from(item));
-        })
-            .toList(growable: false);
+        }).toList(growable: false);
       });
     };
   }
@@ -104,7 +103,7 @@ class BaseRes<T> {
 
       return BaseRes<void>(
         code: map['code'] as int? ?? -1,
-        message: map['message']?.toString() ?? '',
+        message: (map['msg'] ?? map['message'])?.toString() ?? '',
       );
     };
   }

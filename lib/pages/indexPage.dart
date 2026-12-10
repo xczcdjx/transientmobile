@@ -21,6 +21,7 @@ class IndexPage extends ConsumerStatefulWidget {
 class _IndexPageState extends ConsumerState<IndexPage> {
   static const _tabCount = 4;
   final Set<int> _visitedTabs = {0};
+
   // Keep the mounted tab subtree when switching between bottom and side bars.
   final _tabsKey = GlobalKey();
   int _pageIndex = 0;
@@ -46,6 +47,13 @@ class _IndexPageState extends ConsumerState<IndexPage> {
       _pageIndex = index;
       _visitedTabs.add(index);
     });
+  }
+
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    ref.read(userProvider.notifier).info(true);
   }
 
   @override

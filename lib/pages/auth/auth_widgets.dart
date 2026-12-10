@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:oktoast/oktoast.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../../api/index.dart' show ApiRequestException;
 import '../../extensions/assetsImage.dart';
 import '../../styles/app_glass.dart';
 import '../../styles/custom.dart';
@@ -14,15 +16,6 @@ Color authAccent(BuildContext context) =>
 
 bool isAuthEmail(String value) =>
     RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value);
-
-void showAuthMessage(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(message),
-      behavior: SnackBarBehavior.floating,
-    ));
-}
 
 class AuthPageScaffold extends StatelessWidget {
   const AuthPageScaffold(
@@ -100,7 +93,7 @@ class AuthPageScaffold extends StatelessWidget {
                       const SizedBox(height: 24),
                       footer,
                       const SizedBox(height: 28),
-                      Text('© 2026 TRANSIENT. ALL RIGHTS RESERVED.',
+                      Text('© 2026 TRANSIENT. Power by xczcdjx.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               color: foreground.withValues(alpha: .4),
@@ -118,6 +111,7 @@ class AuthPageScaffold extends StatelessWidget {
 
 class AuthCard extends StatelessWidget {
   const AuthCard({super.key, required this.children});
+
   final List<Widget> children;
 
   @override
@@ -156,7 +150,9 @@ class AuthField extends StatelessWidget {
       this.keyboardType,
       this.onSubmitted,
       this.autofillHints = const [],
-      this.suffix});
+      this.suffix,
+      this.validator,
+      this.fieldKey});
 
   final String label;
   final TextEditingController controller;
@@ -168,6 +164,8 @@ class AuthField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final Iterable<String> autofillHints;
   final Widget? suffix;
+  final FormFieldValidator<String>? validator;
+  final GlobalKey<FormFieldState<String>>? fieldKey;
 
   @override
   Widget build(BuildContext context) {
@@ -177,62 +175,82 @@ class AuthField extends StatelessWidget {
     final hintStyle =
         TextStyle(color: foreground.withValues(alpha: .45), fontSize: 14);
     const shape = LiquidRoundedSuperellipse(borderRadius: 16);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label,
-            style: TextStyle(
-                color: foreground.withValues(alpha: .75),
-                fontSize: 13,
-                fontWeight: FontWeight.w500)),
-        const SizedBox(height: 10),
-        if (password)
-          GlassPasswordField(
-              controller: controller,
-              placeholder: placeholder,
-              enabled: enabled,
-              autofillHints: autofillHints,
-              textInputAction: onSubmitted == null
-                  ? TextInputAction.next
-                  : TextInputAction.done,
-              onSubmitted: onSubmitted,
-              textStyle: style,
-              placeholderStyle: hintStyle,
-              color: accent.withValues(alpha: .08),
-              glowColor: accent,
-              shape: shape,
-              useOwnLayer: true,
-              quality: AppGlass.quality,
-              showPasswordSemanticLabel: '显示密码',
-              hidePasswordSemanticLabel: '隐藏密码',
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15))
-        else
-          GlassTextField(
-              controller: controller,
-              placeholder: placeholder,
-              enabled: enabled,
-              keyboardType: keyboardType,
-              autofillHints: autofillHints,
-              textInputAction: onSubmitted == null
-                  ? TextInputAction.next
-                  : TextInputAction.done,
-              onSubmitted: onSubmitted,
-              autocorrect: false,
-              prefixIcon: icon == null
-                  ? null
-                  : Icon(icon,
-                      color: foreground.withValues(alpha: .6), size: 20),
-              suffixIcon: suffix,
-              iconSpacing: 8,
-              textStyle: style,
-              placeholderStyle: hintStyle,
-              height: 56,
-              color: accent.withValues(alpha: .08),
-              glowColor: accent,
-              shape: shape,
-              useOwnLayer: true,
-              quality: AppGlass.quality),
-      ]),
+    return FormField<String>(
+      key: fieldKey,
+      initialValue: controller.text,
+      validator: (_) => validator?.call(controller.text),
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      builder: (field) => Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label,
+              style: TextStyle(
+                  color: foreground.withValues(alpha: .75),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500)),
+          const SizedBox(height: 10),
+          if (password)
+            GlassPasswordField(
+                controller: controller,
+                onChanged: field.didChange,
+                placeholder: placeholder,
+                enabled: enabled,
+                autofillHints: autofillHints,
+                textInputAction: onSubmitted == null
+                    ? TextInputAction.next
+                    : TextInputAction.done,
+                onSubmitted: onSubmitted,
+                textStyle: style,
+                placeholderStyle: hintStyle,
+                color: accent.withValues(alpha: .08),
+                glowColor: accent,
+                shape: shape,
+                useOwnLayer: true,
+                quality: AppGlass.quality,
+                showPasswordSemanticLabel: '显示密码',
+                hidePasswordSemanticLabel: '隐藏密码',
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 15))
+          else
+            GlassTextField(
+                controller: controller,
+                onChanged: field.didChange,
+                placeholder: placeholder,
+                enabled: enabled,
+                keyboardType: keyboardType,
+                autofillHints: autofillHints,
+                textInputAction: onSubmitted == null
+                    ? TextInputAction.next
+                    : TextInputAction.done,
+                onSubmitted: onSubmitted,
+                autocorrect: false,
+                prefixIcon: icon == null
+                    ? null
+                    : Icon(icon,
+                        color: foreground.withValues(alpha: .6), size: 20),
+                suffixIcon: suffix,
+                iconSpacing: 8,
+                textStyle: style,
+                placeholderStyle: hintStyle,
+                height: 56,
+                color: accent.withValues(alpha: .08),
+                glowColor: accent,
+                shape: shape,
+                useOwnLayer: true,
+                quality: AppGlass.quality),
+          if (field.hasError) ...[
+            const SizedBox(height: 6),
+            Semantics(
+              liveRegion: true,
+              child: Text(field.errorText!,
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 12,
+                      height: 1.4)),
+            ),
+          ],
+        ]),
+      ),
     );
   }
 }
@@ -243,6 +261,7 @@ class AuthSubmitButton extends StatelessWidget {
       required this.label,
       required this.loading,
       required this.onPressed});
+
   final String label;
   final bool loading;
   final VoidCallback onPressed;
@@ -285,20 +304,27 @@ class AuthSubmitButton extends StatelessWidget {
   }
 }
 
-/// The caller supplies the delivery logic. Start the cooldown only after success.
+/// The caller supplies delivery logic; success and rate limits start a cooldown.
 class AuthEmailCodeField extends StatefulWidget {
   const AuthEmailCodeField(
       {super.key,
       required this.emailController,
       required this.codeController,
+      required this.validateEmail,
+      this.validator,
       this.onSendCode,
       this.enabled = true,
+      this.onError,
       this.onSubmitted});
+
   final TextEditingController emailController;
   final TextEditingController codeController;
+  final bool Function() validateEmail;
+  final FormFieldValidator<String>? validator;
   final Future<void> Function(String email)? onSendCode;
   final bool enabled;
   final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onError;
 
   @override
   State<AuthEmailCodeField> createState() => _AuthEmailCodeFieldState();
@@ -316,32 +342,42 @@ class _AuthEmailCodeFieldState extends State<AuthEmailCodeField> {
     super.dispose();
   }
 
+  void _startCountDown(int seconds) {
+    _timer?.cancel();
+    _retryAt = DateTime.now().add(Duration(seconds: seconds));
+    setState(() => _remaining = seconds);
+    if (seconds <= 0) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final remaining =
+          (_retryAt!.difference(DateTime.now()).inMilliseconds / 1000).ceil();
+      setState(() => _remaining = remaining.clamp(0, seconds));
+      if (_remaining == 0) timer.cancel();
+    });
+  }
+
   Future<void> _send() async {
     if (_sending || _remaining > 0 || !widget.enabled) return;
     final email = widget.emailController.text.trim();
-    if (!isAuthEmail(email)) {
-      showAuthMessage(context, '请输入有效的邮箱地址');
-      return;
-    }
+    if (!widget.validateEmail()) return;
     if (widget.onSendCode == null) {
-      showAuthMessage(context, '请接入发送验证码接口');
+      showToast('请接入发送验证码接口');
       return;
     }
     setState(() => _sending = true);
     try {
       await widget.onSendCode!(email);
       if (!mounted) return;
-      _retryAt = DateTime.now().add(const Duration(seconds: 120));
-      setState(() => _remaining = 120);
-      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        final seconds =
-            (_retryAt!.difference(DateTime.now()).inMilliseconds / 1000).ceil();
-        setState(() => _remaining = seconds.clamp(0, 120));
-        if (_remaining == 0) timer.cancel();
-      });
-      showAuthMessage(context, '验证码已发送，请查收邮箱');
+      _startCountDown(120);
+      showToast('验证码已发送，请查收邮箱');
+    } on ApiRequestException catch (error) {
+      if (!mounted) return;
+      if (error.statusCode == 429 || error.businessCode == 429) {
+        _startCountDown(error.retryAfter ?? 120);
+      }
+      widget.onError?.call();
+      showToast(error.message);
     } catch (error) {
-      if (mounted) showAuthMessage(context, '验证码发送失败：$error');
+      if (mounted) showToast('验证码发送失败：$error');
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -351,6 +387,7 @@ class _AuthEmailCodeFieldState extends State<AuthEmailCodeField> {
   Widget build(BuildContext context) => AuthField(
         label: '邮箱验证码',
         controller: widget.codeController,
+        validator: widget.validator,
         placeholder: '请输入验证码',
         keyboardType: TextInputType.number,
         enabled: widget.enabled,
@@ -375,6 +412,7 @@ class _AuthEmailCodeFieldState extends State<AuthEmailCodeField> {
 
 class _GlowOrb extends StatelessWidget {
   const _GlowOrb({required this.color, required this.size});
+
   final Color color;
   final double size;
 

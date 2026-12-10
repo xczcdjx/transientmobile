@@ -64,6 +64,16 @@ dependencies:
     git:
       url: "https://gitcode.com/openharmony-sig/fluttertpc_audio_service.git"
       path: "audio_service"
+  webview_flutter:
+    git:
+      url: https://gitcode.com/CPF-Flutter/flutter_packages.git
+      path: packages/webview_flutter/webview_flutter
+      ref: webview_flutter-v4.13.0-ohos-1.0.2
+  url_launcher:
+    git:
+      url: https://gitcode.com/CPF-Flutter/flutter_packages.git
+      path: packages/url_launcher/url_launcher
+      ref: url_launcher_v6.3.2-ohos-1.0.2
   flutter_svg: ^2.0.9
   cached_network_image: ^3.3.1
   flutter_cache_manager: ^3.3.1

@@ -18,12 +18,14 @@ class ApiRequestException implements Exception {
     required this.message,
     this.statusCode,
     this.businessCode,
+    this.retryAfter,
     this.type = ResErrorType.request,
   });
 
   final String message;
   final int? statusCode;
   final int? businessCode;
+  final int? retryAfter;
   final ResErrorType type;
 
   @override
@@ -39,6 +41,7 @@ extension BaseApiResponseUnwrap<T> on ApiResponse<Response<BaseRes<T>>> {
           message: message,
           statusCode: statusCode ?? success?.statusCode,
           businessCode: businessCode ?? success?.data?.code,
+          retryAfter: retryAfter,
           type: type,
         );
 

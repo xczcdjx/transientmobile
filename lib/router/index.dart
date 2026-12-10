@@ -1,3 +1,4 @@
+import 'package:transientmobile/models/router/LoginPageEntity.dart';
 import 'package:transientmobile/pages/auth/LoginPage.dart';
 import 'package:transientmobile/pages/auth/RegistryPage.dart';
 
@@ -52,7 +53,10 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: Routes.login,
-      builder: (context, state) => LoginPage(),
+      builder: (context, state){
+        final args=state.extra as LoginPageEntity?;
+        return LoginPage(info:args);
+      },
     ),
     GoRoute(
       path: Routes.registry,

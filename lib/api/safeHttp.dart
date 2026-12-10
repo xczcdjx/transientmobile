@@ -7,12 +7,16 @@ class ApiResponse<T> {
   final int? statusCode;
   final int? businessCode;
 
+  /// Remaining cooldown in seconds, supplied by a rate-limited response.
+  final int? retryAfter;
+
   const ApiResponse({
     this.success,
     this.error,
     this.f = ResErrorType.request,
     this.statusCode,
     this.businessCode,
+    this.retryAfter,
   });
 
   bool get ok => error == null;
@@ -42,6 +46,8 @@ Future<ApiResponse<T>> safeService<T>(Future<T> Function() apiCall) async {
       error: msg,
       f: type,
       statusCode: e.response?.statusCode,
+      retryAfter: _retryAfterSeconds(body is Map ? body['retryAfter'] : null) ??
+          _retryAfterSeconds(e.response?.headers.value('Retry-After')),
       businessCode:
           body is Map && body['code'] is int ? body['code'] as int : null,
     );
@@ -101,4 +107,15 @@ String? _extractDioMessage(DioException e) {
   }
   if (data is String && data.trim().isNotEmpty) return data;
   return null;
+}
+
+/// Accept numeric seconds from JSON or a Retry-After header.
+int? _retryAfterSeconds(Object? value) {
+  final seconds = value is num
+      ? value
+      : value is String
+          ? num.tryParse(value.trim())
+          : null;
+  if (seconds == null || !seconds.isFinite || seconds < 0) return null;
+  return seconds.ceil();
 }
