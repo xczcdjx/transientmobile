@@ -94,13 +94,18 @@ class HomePage extends StatelessWidget {
                                       color: colors.onSurfaceVariant,
                                       height: 1.6))),
                         ]),*/
-                    BannerWidget(),
+                    // BannerWidget(),
                     Text(
                       'hello'.tr(),
                     ),
                     Text(
                       '事必专任，乃可责成，力无他分，乃可就绪',
                     ),
+                    TextButton(
+                        onPressed: () {
+                          context.push(Routes.login);
+                        },
+                        child: Text("Login"))
                   ]),
             )),
       ),

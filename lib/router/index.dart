@@ -1,3 +1,6 @@
+import 'package:transientmobile/pages/auth/LoginPage.dart';
+import 'package:transientmobile/pages/auth/RegistryPage.dart';
+
 import '../pages/settings/logs_page.dart';
 import '../pages/test/liquid_glass_test_page.dart';
 import '../pages/settings/theme_settings_page.dart';
@@ -46,6 +49,14 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: Routes.lastUpload,
       builder: (context, state) => LastUploadPage(),
+    ),
+    GoRoute(
+      path: Routes.login,
+      builder: (context, state) => LoginPage(),
+    ),
+    GoRoute(
+      path: Routes.registry,
+      builder: (context, state) => RegistryPage(),
     ),
   ],
 );

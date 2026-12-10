@@ -7,4 +7,6 @@ class Routes {
   static const lastUpload = '/lastUpload';
   static const test2 = '/test2';
   static const detail = '/detail';
+  static const login = '/login';
+  static const registry = '/registry';
 }
