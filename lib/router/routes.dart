@@ -9,4 +9,5 @@ class Routes {
   static const detail = '/detail';
   static const login = '/login';
   static const registry = '/registry';
+  static const linkWebview = '/linkWebview';
 }

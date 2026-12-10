@@ -1,6 +1,8 @@
 import 'package:transientmobile/models/router/LoginPageEntity.dart';
 import 'package:transientmobile/pages/auth/LoginPage.dart';
 import 'package:transientmobile/pages/auth/RegistryPage.dart';
+import 'package:transientmobile/pages/webview/LinkWebviewPage.dart';
+import 'package:transientmobile/router/RouterParams.dart';
 
 import '../pages/settings/logs_page.dart';
 import '../pages/test/liquid_glass_test_page.dart';
@@ -53,14 +55,29 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: Routes.login,
-      builder: (context, state){
-        final args=state.extra as LoginPageEntity?;
-        return LoginPage(info:args);
+      builder: (context, state) {
+        final args = state.extra as LoginPageEntity?;
+        return LoginPage(info: args);
       },
     ),
     GoRoute(
       path: Routes.registry,
       builder: (context, state) => RegistryPage(),
+    ),
+    GoRoute(
+      path: Routes.linkWebview,
+      builder: (context, state) {
+        /*await Navigator.of(context).push<void>(MaterialPageRoute(
+          builder: (_) => LinkWebviewPage(uri: uri),
+        ));*/
+        final link = state.uri.queryParameters[RouterParams.link] ?? '';
+        final title = state.uri.queryParameters[RouterParams.title] ?? '';
+        final uri = Uri.parse(link);
+        return LinkWebviewPage(
+          uri: uri,
+          title: title,
+        );
+      },
     ),
   ],
 );

@@ -2,16 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// The server-provided link contains the context needed for device management.
-class LoginDeviceLimitPage extends StatefulWidget {
-  const LoginDeviceLimitPage({super.key, required this.uri});
+class LinkWebviewPage extends StatefulWidget {
+  LinkWebviewPage({super.key, required this.uri, this.title});
 
   final Uri uri;
+  String? title;
 
   @override
-  State<LoginDeviceLimitPage> createState() => _LoginDeviceLimitPageState();
+  State<LinkWebviewPage> createState() => _LinkWebviewPageState();
 }
 
-class _LoginDeviceLimitPageState extends State<LoginDeviceLimitPage> {
+class _LinkWebviewPageState extends State<LinkWebviewPage> {
   WebViewController? _controller;
   String? _error;
   int _progress = 0;
@@ -59,7 +60,7 @@ class _LoginDeviceLimitPageState extends State<LoginDeviceLimitPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('登录设备管理'),
+          title: Text(widget.title ?? ""),
           actions: [
             IconButton(
               tooltip: '刷新网页',
@@ -91,13 +92,13 @@ class _LoginDeviceLimitPageState extends State<LoginDeviceLimitPage> {
                     ? const Center(child: CircularProgressIndicator())
                     : WebViewWidget(controller: _controller!),
           ),
-          const SafeArea(
+          /*const SafeArea(
             top: false,
             child: Padding(
               padding: EdgeInsets.all(12),
               child: Text('处理完成后，请返回重新登录', style: TextStyle(fontSize: 12)),
             ),
-          ),
+          ),*/
         ]),
       );
 }

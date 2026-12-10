@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:transientmobile/components/common/bannerCom.dart';
+import 'package:transientmobile/router/RouterParams.dart';
 import '../../router/routes.dart';
 import '../../widgets/langSwitch.dart';
 import '../../widgets/themeSwitch.dart';
@@ -105,7 +106,15 @@ class HomePage extends StatelessWidget {
                         onPressed: () {
                           context.push(Routes.login);
                         },
-                        child: Text("Login"))
+                        child: Text("Login")),
+                    TextButton(
+                        onPressed: () {
+                          context.pushWithQuery(Routes.linkWebview, {
+                            "link": "https://transient.cloud",
+                            "title": "Transient"
+                          });
+                        },
+                        child: Text("Webview Test"))
                   ]),
             )),
       ),

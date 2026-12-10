@@ -5,6 +5,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:transientmobile/models/router/LoginPageEntity.dart';
+import 'package:transientmobile/router/RouterParams.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:transientmobile/models/req/auth_login_entity.dart';
 
@@ -13,7 +14,7 @@ import '../../router/routes.dart';
 import '../../store/index.dart';
 import 'authService.dart' show AuthService;
 import 'auth_widgets.dart';
-import 'login_device_limit_page.dart';
+import '../webview/LinkWebviewPage.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   LoginPage({super.key, this.info});
@@ -51,9 +52,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     _refreshCaptcha();
     final info = widget.info;
     if (info != null) {
-      _accountController.text = info.username??"";
-      _passwordController.text = info.password??"";
-      _emailController.text = info.email??"";
+      _accountController.text = info.username ?? "";
+      _passwordController.text = info.password ?? "";
+      _emailController.text = info.email ?? "";
     }
   }
 
@@ -161,9 +162,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
       if (mounted) showToast('请在网页处理完成后重新登录');
     } else {
-      await Navigator.of(context).push<void>(MaterialPageRoute(
-        builder: (_) => LoginDeviceLimitPage(uri: uri),
-      ));
+      // context.push("${Routes.linkWebview}?link=$link");
+      context.pushWithQuery(Routes.linkWebview,
+          {RouterParams.link: link, RouterParams.title: "'登录设备管理'"});
     }
     if (!mounted) return;
     if (!_emailLogin) {
