@@ -8,18 +8,21 @@ import '../styles/player_lyric_ui.dart';
 import '../service/audioHandlerService.dart';
 import '../store/index.dart';
 import '../utils/musFun.dart';
+import '../utils/AudioHandler.dart';
 
 // 新版歌词组件
 class NewLyricScreen extends ConsumerStatefulWidget {
-  bool hideSkipPlay;
-  LyricAlign lycTextAlign;
-  Size? size;
-  double defaultSize;
-  double defaultExtSize;
-  double lineGap;
-  double bias;
+  final bool hideSkipPlay;
+  final LyricAlign lycTextAlign;
+  final Size? size;
+  final double defaultSize;
+  final double defaultExtSize;
+  final double lineGap;
+  final double bias;
+  final bool immersive;
+  final AudioPlayerHandlerImpl? audioHandler;
 
-  NewLyricScreen({
+  const NewLyricScreen({
     super.key,
     this.hideSkipPlay = false,
     this.lycTextAlign = LyricAlign.LEFT,
@@ -28,6 +31,8 @@ class NewLyricScreen extends ConsumerStatefulWidget {
     this.defaultExtSize = 15,
     this.lineGap = 35,
     this.bias = 0.5,
+    this.immersive = false,
+    this.audioHandler,
   });
 
   @override
@@ -35,7 +40,8 @@ class NewLyricScreen extends ConsumerStatefulWidget {
 }
 
 class NewLyricScreenState extends ConsumerState<NewLyricScreen> {
-  final _audioHandler = AudioHandlerService.instance.handler;
+  AudioPlayerHandlerImpl get _audioHandler =>
+      widget.audioHandler ?? AudioHandlerService.instance.handler;
   late final ProviderSubscription<String?> _lyricSub;
   late UINetease lyricUI; // ✅ 用 late ，不要在这里初始化
   var lyricModel = LyricsModelBuilder.create().bindLyricToMain("").getModel();
@@ -57,7 +63,7 @@ class NewLyricScreenState extends ConsumerState<NewLyricScreen> {
       },
     );
     // 如需拿到当前值初始化一次：
-    final current = ref.read(musProvider.select((s) => s.lyric)) ?? "";
+    final current = ref.read(musProvider.select((s) => s.lyric));
     lyricModel =
         LyricsModelBuilder.create().bindLyricToMain(current).getModel();
   }
@@ -65,14 +71,33 @@ class NewLyricScreenState extends ConsumerState<NewLyricScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    lyricUI = PlayerLyricUI(
-      colors: Theme.of(context).colorScheme,
-      lyricAlign: widget.lycTextAlign,
-      defaultSize: widget.defaultSize,
-      lineGap: widget.lineGap,
-      bias: widget.bias,
-      defaultExtSize: widget.defaultExtSize,
-    );
+    _updateLyricUI();
+  }
+
+  @override
+  void didUpdateWidget(covariant NewLyricScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _updateLyricUI();
+  }
+
+  void _updateLyricUI() {
+    lyricUI = widget.immersive
+        ? ImmersiveLyricUI(
+            colors: Theme.of(context).colorScheme,
+            lyricAlign: widget.lycTextAlign,
+            defaultSize: widget.defaultSize,
+            lineGap: widget.lineGap,
+            bias: widget.bias,
+            defaultExtSize: widget.defaultExtSize,
+          )
+        : PlayerLyricUI(
+            colors: Theme.of(context).colorScheme,
+            lyricAlign: widget.lycTextAlign,
+            defaultSize: widget.defaultSize,
+            lineGap: widget.lineGap,
+            bias: widget.bias,
+            defaultExtSize: widget.defaultExtSize,
+          );
   }
 
   @override

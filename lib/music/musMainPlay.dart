@@ -8,10 +8,12 @@ import 'package:transientmobile/music/musLyricScreen.dart';
 import 'package:transientmobile/music/tableMusScreen.dart';
 
 import '../hooks/useStore.dart';
+import '../components/music/player_screen_transition.dart';
 import '../store/index.dart';
 import '../utils/NetImage.dart';
 import '../utils/getDevice.dart';
 import 'musScreen.dart';
+import 'immersive_player_screen.dart';
 // music 主控 Drawer
 class MusMainPlay extends ConsumerStatefulWidget {
   /// ✅ 不再要 AnimationController；改成监听可见性
@@ -33,6 +35,7 @@ class _MusMainPlayState extends ConsumerState<MusMainPlay> {
   int _currentIndex = 0;
   late List<Widget> playViews;
   void onSkip([int index = 1,int milliseconds=200]) {
+    if (!_pageController.hasClients) return;
     _pageController.animateToPage(
       index,
       duration: Duration(milliseconds:milliseconds),
@@ -96,7 +99,9 @@ class _MusMainPlayState extends ConsumerState<MusMainPlay> {
       fit: BoxFit.cover,
     );
     // ✅ 用 ValueListenableBuilder 拿到可见状态，驱动显隐动画
-    return ValueListenableBuilder<bool>(
+    return PlayerScreenTransition(
+      destination: (_) => const ImmersivePlayerScreen(),
+      builder: (context, openImmersive) => ValueListenableBuilder<bool>(
       valueListenable: widget.visibleListenable,
       builder: (context, visible, _) {
         // 统一动画参数
@@ -223,6 +228,11 @@ class _MusMainPlayState extends ConsumerState<MusMainPlay> {
                             ),
                             actions: [
                               IconButton(
+                                tooltip: '沉浸播放',
+                                onPressed: openImmersive,
+                                icon: const Icon(Icons.stay_current_landscape_rounded),
+                              ),
+                              IconButton(
                                 onPressed: () {
                                   // TODO: 分享逻辑
                                 },
@@ -257,6 +267,7 @@ class _MusMainPlayState extends ConsumerState<MusMainPlay> {
           ),
         );
       },
+      ),
     );
   }
 }

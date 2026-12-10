@@ -13,7 +13,7 @@ void main() {
         ui.getOtherMainTextStyle().color!.computeLuminance(), lessThan(0.15));
     expect(ui.getLyricHightlightColor(), colors.primary);
   });
-  test('dark lyrics preserve the existing palette', () {
+  test('dark lyrics preserve text styles and use theme highlight', () {
     final colors = ColorScheme.fromSeed(
         seedColor: Colors.blue, brightness: Brightness.dark);
     final ui = PlayerLyricUI(colors: colors);
@@ -22,6 +22,13 @@ void main() {
     expect(ui.getOtherMainTextStyle(), original.getOtherMainTextStyle());
     expect(ui.getPlayingExtTextStyle(), original.getPlayingExtTextStyle());
     expect(ui.getOtherExtTextStyle(), original.getOtherExtTextStyle());
-    expect(ui.getLyricHightlightColor(), original.getLyricHightlightColor());
+    expect(ui.getLyricHightlightColor(), colors.primary);
+  });
+  test('immersive lyrics follow the song palette and dim inactive lines', () {
+    final colors = ColorScheme.fromSeed(seedColor: Colors.pink, brightness: Brightness.dark);
+    final ui = ImmersiveLyricUI(colors: colors);
+    expect(ui.getPlayingMainTextStyle().color, colors.primary);
+    expect(ui.getOtherMainTextStyle().color, colors.primary.withValues(alpha: 0.35));
+    expect(ui.getLyricHightlightColor(), colors.primary);
   });
 }

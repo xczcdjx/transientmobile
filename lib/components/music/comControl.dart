@@ -16,12 +16,14 @@ class ComControlBtn extends ConsumerWidget {
     super.key,
     this.openPlayList,
     this.compact = false,
+    this.immersive = false,
     this.mainAxisAlignment = MainAxisAlignment.spaceBetween,
   });
 
   final AudioPlayerHandlerImpl audioHandler;
   final VoidCallback? openPlayList;
   final bool compact;
+  final bool immersive;
   final MainAxisAlignment mainAxisAlignment;
 
   @override
@@ -29,14 +31,25 @@ class ComControlBtn extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     final accent = colors.primary;
     final dark = colors.brightness == Brightness.dark;
-    final ink = dark ? Colors.white : colors.onSurface;
+    final ink = immersive
+        ? accent
+        : dark
+            ? Colors.white
+            : colors.onSurface;
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: compact ? 328 : 460),
+        constraints: BoxConstraints(
+            maxWidth: immersive
+                ? double.infinity
+                : compact
+                    ? 328
+                    : 460),
         child: Padding(
-          padding: compact
-              ? const EdgeInsets.fromLTRB(12, 4, 12, 8)
-              : const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          padding: immersive
+              ? EdgeInsets.zero
+              : compact
+                  ? const EdgeInsets.fromLTRB(12, 4, 12, 8)
+                  : const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: LayoutBuilder(builder: (context, constraints) {
             final narrow = constraints.maxWidth < 340;
             final secondarySize = compact
@@ -61,6 +74,19 @@ class ComControlBtn extends ConsumerWidget {
                 required double size,
                 bool active = false,
                 bool secondary = false}) {
+              if (immersive) {
+                return IconButton(
+                  tooltip: label,
+                  icon: Icon(icon,
+                      size: secondary
+                          ? (compact ? 22 : 26)
+                          : (compact ? 32 : 42)),
+                  color: ink,
+                  onPressed: onTap,
+                  constraints:
+                      const BoxConstraints(minWidth: 44, minHeight: 48),
+                );
+              }
               return Tooltip(
                 message: label,
                 child: GlassButton(
@@ -129,6 +155,34 @@ class ComControlBtn extends ConsumerWidget {
                         : state.playing
                             ? '暂停'
                             : '播放';
+                    if (immersive) {
+                      return IconButton(
+                        tooltip: label,
+                        constraints:
+                            const BoxConstraints(minWidth: 56, minHeight: 56),
+                        onPressed: busy
+                            ? null
+                            : () {
+                                final actions =
+                                    ref.read(musPlayProvider.notifier);
+                                state.playing
+                                    ? actions.pause()
+                                    : actions.play();
+                              },
+                        icon: busy
+                            ? SizedBox(
+                                width: 30,
+                                height: 30,
+                                child: CircularProgressIndicator(
+                                    color: ink, strokeWidth: 2.5))
+                            : Icon(
+                                state.playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                color: ink,
+                                size: compact ? 40 : 56),
+                      );
+                    }
                     return Tooltip(
                       message: label,
                       child: GlassButton.custom(

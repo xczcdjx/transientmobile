@@ -20,3 +20,13 @@ const themePresets = [
   ThemePreset('葡萄美酒', Color(0xFF704575)),
 ];
 const defaultThemeColor = Color(0xFF4C8DF6);
+
+/// Stable across route changes, restarts and platforms; no runtime hashCode.
+ThemePreset songThemePreset(String? songId) {
+  final id = songId?.split('-').first ?? '';
+  var hash = 2166136261;
+  for (final unit in id.codeUnits) {
+    hash = ((hash ^ unit) * 16777619) & 0xffffffff;
+  }
+  return themePresets[hash % themePresets.length];
+}

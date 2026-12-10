@@ -37,5 +37,36 @@ class PlayerLyricUI extends UINetease {
       : super.getOtherExtTextStyle();
 
   @override
-  Color getLyricHightlightColor() =>colors.primary;
+  Color getLyricHightlightColor() => colors.primary;
+}
+
+/// Monochrome lyrics for the song's immersive palette.
+class ImmersiveLyricUI extends PlayerLyricUI {
+  ImmersiveLyricUI(
+      {required super.colors,
+      super.lyricAlign,
+      super.defaultSize,
+      super.defaultExtSize,
+      super.lineGap,
+      super.bias});
+
+  @override
+  TextStyle getPlayingMainTextStyle() => super
+      .getPlayingMainTextStyle()
+      .copyWith(color: colors.primary, fontWeight: FontWeight.w600);
+
+  @override
+  TextStyle getOtherMainTextStyle() => super
+      .getOtherMainTextStyle()
+      .copyWith(color: colors.primary.withValues(alpha: 0.35));
+
+  @override
+  TextStyle getPlayingExtTextStyle() => super
+      .getPlayingExtTextStyle()
+      .copyWith(color: colors.primary.withValues(alpha: 0.75));
+
+  @override
+  TextStyle getOtherExtTextStyle() => super
+      .getOtherExtTextStyle()
+      .copyWith(color: colors.primary.withValues(alpha: 0.25));
 }

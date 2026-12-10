@@ -29,6 +29,10 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final counts = <_MusicFilter, int?>{
+      if (widget.loggedIn)
+        for (final filter in _MusicFilter.values) filter: _countFor(filter),
+    };
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 800),
@@ -68,7 +72,7 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
                 child: Row(children: [
                   for (final filter in _MusicFilter.values)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: 4),
                       child: Semantics(
                         selected: _filter == filter,
                         button: true,
@@ -78,23 +82,45 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 9),
+                                horizontal: 10, vertical: 9),
                             decoration: BoxDecoration(
                               color: _filter == filter
                                   ? context.pc.withValues(alpha: .12)
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Text(filter.label,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: _filter == filter
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: _filter == filter
-                                      ? context.pc
-                                      : colors.onSurfaceVariant,
-                                )),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(filter.label,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: _filter == filter
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: _filter == filter
+                                          ? context.pc
+                                          : colors.onSurfaceVariant,
+                                    )),
+                                if (counts[filter] != null) ...[
+                                  const SizedBox(width: 6),
+                                  Badge(
+                                    backgroundColor: (_filter == filter
+                                            ? context.pc
+                                            : colors.onSurfaceVariant)
+                                        .withValues(alpha: .1),
+                                    textColor: (_filter == filter
+                                            ? context.pc
+                                            : colors.onSurfaceVariant)
+                                        .withValues(alpha: .8),
+                                    textStyle: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w500),
+                                    label: Text('${counts[filter]}'),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -148,6 +174,19 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
         ),
       ),
     );
+  }
+
+  int? _countFor(_MusicFilter filter) {
+    final query = switch (filter) {
+      _MusicFilter.all => null,
+      _MusicFilter.liked => (path: MineU.favorite, type: '1', page: 1),
+      _MusicFilter.created => (path: MusicU.musList, type: '', page: 1),
+      _MusicFilter.saved => (path: MineU.favorite, type: '3', page: 1),
+    };
+    // Reuse each list's first-page total, including zero; unknown counts stay hidden.
+    return query == null
+        ? null
+        : ref.watch(minePageProvider(query)).asData?.value.total;
   }
 
   Widget _liked(BuildContext context) {
