@@ -29,7 +29,9 @@ class LyricLine {
 /// - Manual scrolling is allowed (user can drag) — while user drags, auto-scroll pauses
 /// - Highlights the current line
 /// - Smooth animated scroll to center the active line
-class LyricsScroller extends StatefulWidget {
+///
+// 旧版歌词控件
+class LyricsScrollerOld extends StatefulWidget {
   final List<Map<String, dynamic>> lines; // 传入的歌词
   final double currentPosition; // 当前播放进度（秒）
   final double lineHeight;
@@ -42,7 +44,7 @@ class LyricsScroller extends StatefulWidget {
   double? sizeHeight;
   double? topHeight;
 
-  LyricsScroller({
+  LyricsScrollerOld({
     super.key,
     required this.lines,
     required this.currentPosition,
@@ -58,10 +60,10 @@ class LyricsScroller extends StatefulWidget {
   });
 
   @override
-  State<LyricsScroller> createState() => _LyricsScrollerState();
+  State<LyricsScrollerOld> createState() => _LyricsScrollerState();
 }
 
-class _LyricsScrollerState extends State<LyricsScroller> {
+class _LyricsScrollerState extends State<LyricsScrollerOld> {
   static const double _badgeReserveWidth = 60.0;
   final ScrollController _controller = ScrollController();
   int _currentIndex = 0;
@@ -77,7 +79,7 @@ class _LyricsScrollerState extends State<LyricsScroller> {
   }
 
   @override
-  void didUpdateWidget(covariant LyricsScroller oldWidget) {
+  void didUpdateWidget(covariant LyricsScrollerOld oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!_userScrolling) {
       _updateCurrentIndexByTime(widget.currentPosition);
@@ -328,7 +330,7 @@ class LyricScreenState extends ConsumerState<LyricScreen>
             builder: (context, constraints) {
               final scrollerHeight = constraints.maxHeight;
               // print("scrollerHeight $scrollerHeight,ctxHeight ${MediaQuery.of(context).size.height}");
-              return LyricsScroller(
+              return LyricsScrollerOld(
                 lines: widget.lines,
                 currentPosition: currentPosition,
                 textAlign: TextAlign.start,

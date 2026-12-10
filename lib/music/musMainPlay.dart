@@ -11,7 +11,7 @@ import '../store/index.dart';
 import '../utils/NetImage.dart';
 import '../utils/getDevice.dart';
 import 'musScreen.dart';
-// music 主控
+// music 主控 Drawer
 class MusMainPlay extends ConsumerStatefulWidget {
   /// ✅ 不再要 AnimationController；改成监听可见性
   final ValueListenable<bool> visibleListenable;

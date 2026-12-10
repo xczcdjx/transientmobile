@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../store/index.dart';
 
+// 粒子歌词组件
 /// Cover 页只订阅当前一句，不随每次播放进度更新重建粒子场。
 class SteerLyricWidget extends ConsumerWidget {
   const SteerLyricWidget({super.key});

@@ -13,7 +13,7 @@ import '../service/audioHandlerService.dart';
 import '../store/index.dart';
 import 'package:flutter/material.dart';
 
-// music 音乐主控
+// music 移动端音乐主控
 class MusScreen extends ConsumerWidget {
   MusScreen({super.key,this.onImageTap});
   VoidCallback? onImageTap;

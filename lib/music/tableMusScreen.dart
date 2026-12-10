@@ -15,6 +15,7 @@ import '../service/play_list_controller.dart';
 import '../store/index.dart';
 import 'newlyricScreen.dart';
 
+// music 桌面端音乐主控
 // 宽屏播放页：唱片与歌词并排，底部使用紧凑控制栏。
 class TableMusScreen extends ConsumerWidget {
   TableMusScreen({super.key});
