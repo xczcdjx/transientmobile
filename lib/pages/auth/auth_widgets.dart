@@ -4,6 +4,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:transientmobile/components/common/iconBtn.dart';
+import 'package:transientmobile/utils/getDevice.dart';
 
 import '../../api/index.dart' show ApiRequestException;
 import '../../extensions/assetsImage.dart';
@@ -34,6 +36,12 @@ class AuthPageScaffold extends StatelessWidget {
     final accent = authAccent(context);
     final foreground = theme.colorScheme.onSurface;
     return Scaffold(
+      /*extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: const BackIcon(),
+      ),*/
       backgroundColor: theme.scaffoldBackgroundColor,
       body: Stack(children: [
         Positioned.fill(
@@ -104,6 +112,12 @@ class AuthPageScaffold extends StatelessWidget {
             ),
           );
         })),
+        if (isDesktop)
+          const Positioned(
+            left: 10,
+            top: 10,
+            child: BackIcon(),
+          ),
       ]),
     );
   }

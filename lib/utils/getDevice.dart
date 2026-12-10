@@ -1,4 +1,3 @@
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 
@@ -22,21 +21,34 @@ import 'package:flutter/foundation.dart';
       return (device: "未知平台", poem: "");
   }
 }
-bool isIos(){
-  return defaultTargetPlatform==TargetPlatform.iOS;
+
+bool isIos() {
+  return defaultTargetPlatform == TargetPlatform.iOS;
 }
-bool isAndroid(){
-  return defaultTargetPlatform==TargetPlatform.android;
+
+bool isAndroid() {
+  return defaultTargetPlatform == TargetPlatform.android;
 }
-bool isHarmony(){
-  return defaultTargetPlatform==TargetPlatform.ohos;
+
+bool isHarmony() {
+  return defaultTargetPlatform == TargetPlatform.ohos;
 }
-bool isMobile(){
-  return [TargetPlatform.android,TargetPlatform.iOS,TargetPlatform.ohos].contains(defaultTargetPlatform);
+
+bool isMobile() {
+  return [TargetPlatform.android, TargetPlatform.iOS, TargetPlatform.ohos]
+      .contains(defaultTargetPlatform);
 }
-bool isTablet(BuildContext ctx){
+
+bool isTablet(BuildContext ctx) {
   return MediaQuery.of(ctx).size.width > 756;
 }
+
+bool isDesktop = {
+  TargetPlatform.windows,
+  TargetPlatform.macOS,
+  TargetPlatform.linux,
+}.contains(defaultTargetPlatform);
+
 bool isTabletAll(BuildContext ctx) {
   final size = MediaQuery.of(ctx).size;
   final orientation = MediaQuery.of(ctx).orientation;

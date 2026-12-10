@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:transientmobile/models/router/LoginPageEntity.dart';
 import 'package:transientmobile/router/RouterParams.dart';
+import 'package:transientmobile/utils/getDevice.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:transientmobile/models/req/auth_login_entity.dart';
 
@@ -149,12 +150,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         (uri.scheme != 'http' && uri.scheme != 'https')) {
       throw const ApiRequestException(message: '设备管理链接无效');
     }
-    final desktop = kIsWeb ||
-        {
-          TargetPlatform.windows,
-          TargetPlatform.macOS,
-          TargetPlatform.linux,
-        }.contains(defaultTargetPlatform);
+    final desktop = kIsWeb || isDesktop;
     if (desktop) {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened) {
