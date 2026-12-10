@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../store/index.dart';
 import 'media_url.dart';
@@ -7,13 +8,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
-/*final imageCacheManager = CacheManager(
-  Config(
-    'imageCache',
-    stalePeriod: const Duration(days: 30),
-    maxNrOfCacheObjects: 200,
-  ),
-);*/
+final netImageCacheManagerProvider =
+    Provider<BaseCacheManager>((ref) => NetImage._imageCacheManager);
+
 class NetImage extends ConsumerWidget {
   static final CacheManager _imageCacheManager = CacheManager(
     Config(
@@ -76,10 +73,17 @@ class NetImage extends ConsumerWidget {
           width: width,
           height: height,
           fit: fit,
-          cacheManager: _imageCacheManager,
-          placeholder: (context, url) =>
-              loadingWidget?.call(context, url) ??
-              const Center(child: CircularProgressIndicator()),
+          cacheManager: ref.watch(netImageCacheManagerProvider),
+          // Disk cache hits still decode asynchronously. Do not prolong their
+          // placeholder with the package's default fade animations.
+          fadeInDuration: Duration.zero,
+          fadeOutDuration: Duration.zero,
+          placeholder: (context, url) => _DelayedImagePlaceholder(
+            key: ValueKey(url),
+            builder: (context) =>
+                loadingWidget?.call(context, url) ??
+                const Center(child: CircularProgressIndicator()),
+          ),
           errorWidget: (context, url, error) =>
               errorWidget?.call(context, url, error) ??
               const Icon(Icons.broken_image),
@@ -103,4 +107,37 @@ class NetImage extends ConsumerWidget {
       }
     }
   }
+}
+
+/// Avoid flashing a spinner while a cached file is being read and decoded.
+class _DelayedImagePlaceholder extends StatefulWidget {
+  const _DelayedImagePlaceholder({super.key, required this.builder});
+  final WidgetBuilder builder;
+
+  @override
+  State<_DelayedImagePlaceholder> createState() =>
+      _DelayedImagePlaceholderState();
+}
+
+class _DelayedImagePlaceholderState extends State<_DelayedImagePlaceholder> {
+  Timer? _timer;
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(milliseconds: 180), () {
+      if (mounted) setState(() => _visible = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _visible ? widget.builder(context) : const SizedBox.expand();
 }
