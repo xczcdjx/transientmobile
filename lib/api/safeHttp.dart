@@ -40,7 +40,7 @@ Future<ApiResponse<T>> safeService<T>(Future<T> Function() apiCall) async {
     return ApiResponse<T>(success: data);
   } on DioException catch (e, _) {
     final type = _mapDioError(e);
-    final msg = _extractDioMessage(e) ?? e.message ?? 'Request error';
+    final msg = _dioErrorMessage(e);
     final body = e.response?.data;
     return ApiResponse<T>(
       error: msg,
@@ -56,7 +56,7 @@ Future<ApiResponse<T>> safeService<T>(Future<T> Function() apiCall) async {
     // LoggerUtil.error(e.toString(), Optional.of("Imperative Error"));
     return ApiResponse<T>(
       success: null,
-      error: 'Unknown error',
+      error: '响应处理失败，请稍后重试',
       f: ResErrorType.exception,
     );
   }
@@ -92,6 +92,23 @@ ResErrorType _mapDioError(DioException e) {
   return e.type == DioExceptionType.connectionError
       ? ResErrorType.network
       : ResErrorType.exception;
+}
+
+/// Judge connectivity from the actual request; a connected Wi-Fi alone does
+/// not guarantee that the backend is reachable.
+String _dioErrorMessage(DioException e) {
+  switch (_mapDioError(e)) {
+    case ResErrorType.network:
+      return '网络连接失败，请检查网络后重试';
+    case ResErrorType.timeout:
+      return '请求超时，请稍后重试';
+    case ResErrorType.cancel:
+      return '请求已取消';
+    case ResErrorType.server:
+      return _extractDioMessage(e) ?? '服务器暂时不可用，请稍后重试';
+    default:
+      return _extractDioMessage(e) ?? '请求失败，请稍后重试';
+  }
 }
 
 /// 抽取后端返回的可读错误信息

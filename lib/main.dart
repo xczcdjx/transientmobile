@@ -5,7 +5,7 @@ import 'constants/index.dart';
 import 'styles/app_glass.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:oktoast/oktoast.dart';
+import 'widgets/request_error_host.dart';
 import 'package:transientmobile/router/index.dart';
 import 'package:transientmobile/service/audioHandlerService.dart';
 import 'package:transientmobile/store/index.dart';
@@ -44,7 +44,7 @@ Future<void> _startApp() async {
       fallbackLocale: const Locale('en'),
       startLocale: savedLanguage == null ? null : Locale(savedLanguage),
       saveLocale: false,
-      child: const OKToast(
+      child: const RequestErrorHost(
         child: MyApp(),
       ),
     ),

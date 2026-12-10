@@ -5,14 +5,53 @@ class Http {
   factory Http() => _instance;
 
   late Dio dio;
-  FutureOr<void> Function()? onUnauthorized;
+  FutureOr<void> Function(String token)? onUnauthorized;
+  void Function(String)? _errorPresenter;
+  String? _pendingError;
+
+  /// Startup requests can fail before the toast overlay exists.
+  void setErrorPresenter(void Function(String)? presenter) {
+    _errorPresenter = presenter;
+    final pending = _pendingError;
+    if (presenter != null && pending != null) {
+      _pendingError = null;
+      presenter(pending);
+    }
+  }
+
+  String? _lastError;
+  DateTime? _lastErrorAt;
+
+  /// Coalesce concurrent request failures into one visible message.
+  void showError(String message) {
+    final now = DateTime.now();
+    if (_lastError == message &&
+        _lastErrorAt != null &&
+        now.difference(_lastErrorAt!) < const Duration(seconds: 3)) return;
+    _lastError = message;
+    _lastErrorAt = now;
+    final presenter = _errorPresenter;
+    if (presenter == null) {
+      _pendingError = message;
+    } else {
+      presenter(message);
+    }
+  }
+
   bool _handlingUnauthorized = false;
 
-  Future<void> _handleUnauthorized() async {
-    if (_handlingUnauthorized || onUnauthorized == null) return;
+  Future<void> _handleUnauthorized(RequestOptions request) async {
+    final token = request.headers['Authorization'];
+    // Public requests and late responses from an old session cannot log out
+    // the currently signed-in account.
+    if (token is! String ||
+        token.isEmpty ||
+        token != dio.options.headers['Authorization'] ||
+        _handlingUnauthorized ||
+        onUnauthorized == null) return;
     _handlingUnauthorized = true;
     try {
-      await onUnauthorized!.call();
+      await onUnauthorized!.call(token);
     } finally {
       _handlingUnauthorized = false;
     }
@@ -38,15 +77,22 @@ class Http {
         },
         onResponse: (response, handler) async {
           if (response.statusCode == 401) {
-            await _handleUnauthorized();
+            await _handleUnauthorized(response.requestOptions);
           }
           handler.next(response);
         },
         onError: (DioException e, handler) async {
           if (e.response?.statusCode == 401) {
-            await _handleUnauthorized();
+            await _handleUnauthorized(e.requestOptions);
           }
-          handler.next(e);
+          final type = _mapDioError(e);
+          if (type == ResErrorType.network || type == ResErrorType.timeout) {
+            final message = _dioErrorMessage(e);
+            showError(message);
+            handler.next(e.copyWith(message: message));
+          } else {
+            handler.next(e);
+          }
         },
       ),
     );

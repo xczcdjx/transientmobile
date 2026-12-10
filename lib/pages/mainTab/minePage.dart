@@ -95,7 +95,7 @@ class _MinePageState extends ConsumerState<MinePage> {
       ref.invalidate(minePageProvider);
       if (loggedIn) {
         try {
-          await ref.read(userProvider.notifier).info();
+          await ref.read(userProvider.notifier).info(true);
         } catch (_) {
           // Library requests show their own retry state.
         }

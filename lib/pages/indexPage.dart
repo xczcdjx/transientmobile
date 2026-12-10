@@ -53,7 +53,8 @@ class _IndexPageState extends ConsumerState<IndexPage> {
   void initState() {
     // TODO: implement initState
     super.initState();
-    ref.read(userProvider.notifier).info(true);
+    // The store displays startup errors; consume the failed Future as well.
+    ref.read(userProvider.notifier).info(true).catchError((Object _) {});
   }
 
   @override

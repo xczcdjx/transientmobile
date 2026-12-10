@@ -12,9 +12,24 @@ class UserStore {
 class UserSlice extends StateNotifier<UserStore> {
   UserSlice() : super(_restore()) {
     _syncToken();
+    _http.onUnauthorized = _onUnauthorized;
   }
 
   final _http = Http();
+
+  Future<void> _onUnauthorized(String token) async {
+    if (!mounted || state.token != token) return;
+    await clear();
+    _http.showError('登录失效，请重新登录');
+  }
+
+  @override
+  void dispose() {
+    if (_http.onUnauthorized == _onUnauthorized) {
+      _http.onUnauthorized = null;
+    }
+    super.dispose();
+  }
 
   bool get isLogin => state.isLogin;
 
@@ -67,9 +82,10 @@ class UserSlice extends StateNotifier<UserStore> {
       await _persist();
     } on ApiRequestException catch (e) {
       AppLog.error(e.message);
-      if (f) {
-        showToast("登录失效，请重新登录");
-        clear();
+      // Only the global HTTP 401 handler may invalidate a session.
+      // Keep cached profile and token on network, server or decoding failures.
+      if (mounted && state.token == token && f) {
+        _http.showError(e.message);
       }
       rethrow;
     }
