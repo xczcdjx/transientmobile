@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:transientmobile/models/router/LoginPageEntity.dart';
 import 'package:transientmobile/pages/auth/LoginPage.dart';
 import 'package:transientmobile/pages/auth/RegistryPage.dart';
@@ -13,6 +12,9 @@ import 'package:go_router/go_router.dart';
 import 'package:transientmobile/pages/other/lastUploadPage.dart';
 
 import '../pages/other/detailPage.dart';
+import '../pages/other/playlist_detail_page.dart';
+import '../pages/other/liked_music_page.dart';
+import '../models/search_result.dart';
 import '../pages/indexPage.dart';
 import '../pages/test/testPage.dart';
 import '../pages/test/testPage2.dart';
@@ -22,6 +24,19 @@ final GoRouter router = GoRouter(
   // refreshListenable: ValueNotifier(context),
   initialLocation: '/',
   routes: [
+    GoRoute(
+      path: Routes.likedMusic,
+      builder: (context, state) => const LikedMusicPage(),
+    ),
+    GoRoute(
+      path: '${Routes.playlistDetail}/:id',
+      builder: (context, state) => PlaylistDetailPage(
+        saved: state.uri.queryParameters['source'] == 'saved',
+        entry: state.extra is SearchEntry
+            ? state.extra as SearchEntry
+            : SearchEntry(id: state.pathParameters['id']!, name: '歌单'),
+      ),
+    ),
     GoRoute(
       path: Routes.logs,
       builder: (context, state) => const LogsPage(),
@@ -35,25 +50,25 @@ final GoRouter router = GoRouter(
         builder: (context, state) => const ThemeSettingsPage()),
     GoRoute(
       path: Routes.home,
-      builder: (context, state) => IndexPage(),
+      builder: (context, state) => const IndexPage(),
     ),
     GoRoute(
       path: Routes.test,
-      builder: (context, state) => TestPage(),
+      builder: (context, state) => const TestPage(),
     ),
     GoRoute(
       path: Routes.test2,
-      builder: (context, state) => TestPage2(),
+      builder: (context, state) => const TestPage2(),
     ),
     GoRoute(
       path: '${Routes.detail}/:id',
       builder: (context, state) {
-        return DetailPage();
+        return const DetailPage();
       },
     ),
     GoRoute(
       path: Routes.lastUpload,
-      builder: (context, state) => LastUploadPage(),
+      builder: (context, state) => const LastUploadPage(),
     ),
     GoRoute(
       path: Routes.login,
@@ -64,7 +79,7 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: Routes.registry,
-      builder: (context, state) => RegistryPage(),
+      builder: (context, state) => const RegistryPage(),
     ),
     GoRoute(
       path: Routes.linkWebview,
@@ -83,7 +98,7 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: Routes.settingList,
-      builder: (context, state) => SettingListPage(),
+      builder: (context, state) => const SettingListPage(),
     ),
     /*GoRoute(
       path: Routes.settingList,
@@ -105,5 +120,3 @@ final GoRouter router = GoRouter(
     ),*/
   ],
 );
-
-

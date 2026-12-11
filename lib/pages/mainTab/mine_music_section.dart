@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../router/routes.dart';
 import '../../api/index.dart';
 import '../../components/popup/action_popover.dart';
 import '../../extensions/customColors.dart';
@@ -183,6 +185,7 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
                               _filter != _MusicFilter.created,
                           child: MineLibrary(
                             path: MusicU.musList,
+                            onOpen: (item) => _openPlaylist(item, saved: false),
                             onMoreClick: _showPlaylistActions,
                           )),
                       Offstage(
@@ -192,6 +195,7 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
                             path: MineU.favorite,
                             type: '3',
                             saved: true,
+                            onOpen: (item) => _openPlaylist(item, saved: true),
                             onMoreClick: _showPlaylistActions,
                           )),
                     ]),
@@ -200,6 +204,13 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
         ),
       ),
     );
+  }
+
+  void _openPlaylist(SearchEntry item, {required bool saved}) {
+    context.push(
+        '${Routes.playlistDetail}/${Uri.encodeComponent(item.id)}'
+        '?source=${saved ? 'saved' : 'created'}',
+        extra: item);
   }
 
   Future<void> _showPlaylistActions(SearchEntry item, bool isPrivate) async {
@@ -255,6 +266,7 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
     final liked = ref.watch(minePageProvider(query));
     return liked.when(
       data: (data) => MinePlaylistRow(
+        onTap: () => context.push(Routes.likedMusic),
         title: '我喜欢的音乐',
         subtitle: '歌单 · ${data.total} 首',
         liked: true,

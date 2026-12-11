@@ -1,0 +1,146 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:transientmobile/models/music/playlist_detail_entity.dart';
+import 'package:transientmobile/models/search_result.dart';
+import 'package:transientmobile/pages/other/liked_music_page.dart';
+import 'package:transientmobile/pages/other/playlist_detail_page.dart';
+import 'package:transientmobile/service/playlist_detail_repository.dart';
+import 'package:transientmobile/store/index.dart';
+import 'package:transientmobile/styles/theme.dart';
+import 'package:transientmobile/utils/AudioHandler.dart';
+import 'audio_handler_test.dart' show TestPlayer;
+
+class _Repository extends PlaylistDetailRepository {
+  PlaylistDetailRequest? request;
+  @override
+  Future<PlaylistDetailPageEntity> page(
+      PlaylistDetailRequest request, CancelToken token) async {
+    this.request = request;
+    return PlaylistDetailPageEntity(
+      detail: request.kind == PlaylistDetailKind.liked
+          ? null
+          : const PlaylistDetailEntity(
+              id: '7', name: '私有歌单', isPrivate: true, desc: '这是歌单介绍'),
+      songs: const [SearchEntry(id: '2', name: '测试歌曲', subtitle: '歌手')],
+      total: 1,
+    );
+  }
+}
+
+class _PagingRepository extends PlaylistDetailRepository {
+  final pages = <int>[];
+  bool failNextPage = true;
+
+  @override
+  Future<PlaylistDetailPageEntity> page(
+      PlaylistDetailRequest request, CancelToken token) async {
+    pages.add(request.pageNo);
+    if (request.pageNo == 2 && failNextPage) {
+      failNextPage = false;
+      throw Exception('network failure');
+    }
+    return PlaylistDetailPageEntity(
+      songs: List.generate(request.pageNo == 1 ? 20 : 1, (index) {
+        final id = (request.pageNo - 1) * 20 + index;
+        return SearchEntry(id: '$id', name: '歌曲 $id');
+      }),
+      total: 21,
+    );
+  }
+}
+
+void main() {
+  for (final liked in [true, false]) {
+    testWidgets('detail loads at bottom and retries failed page (liked=$liked)',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final handler = AudioPlayerHandlerImpl(player: TestPlayer());
+      final slice = MusPlaySlice(handler);
+      final repo = _PagingRepository();
+      final container = ProviderContainer(overrides: [
+        playlistDetailRepositoryProvider.overrideWithValue(repo),
+        musPlayProvider.overrideWith((ref) => slice),
+      ]);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildAppTheme(Brightness.dark, Colors.green),
+          home: liked
+              ? const LikedMusicPage()
+              : const PlaylistDetailPage(
+                  entry: SearchEntry(id: '7', name: '歌单')),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(repo.pages, [1]);
+      expect(find.text('加载更多歌曲'), findsNothing);
+      final scroll = tester
+          .widget<CustomScrollView>(find.byType(CustomScrollView))
+          .controller!;
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(repo.pages, [1, 2]);
+      // Scrolling after a failure should leave retry under the user's control.
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(repo.pages, [1, 2]);
+      await tester.ensureVisible(find.text('歌曲加载失败，点击重试'));
+      await tester.tap(find.text('歌曲加载失败，点击重试'));
+      await tester.pumpAndSettle();
+      expect(repo.pages, [1, 2, 2]);
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.text('已加载全部歌曲'), findsOneWidget);
+      expect(repo.pages, [1, 2, 2]);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async {
+        container.dispose();
+        await handler.dispose();
+      });
+    });
+
+    testWidgets('narrow detail displays songs and privacy (liked=$liked)',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final handler = AudioPlayerHandlerImpl(player: TestPlayer());
+      final slice = MusPlaySlice(handler);
+      final repo = _Repository();
+      final container = ProviderContainer(overrides: [
+        playlistDetailRepositoryProvider.overrideWithValue(repo),
+        musPlayProvider.overrideWith((ref) => slice),
+      ]);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildAppTheme(Brightness.dark, Colors.green),
+          home: liked
+              ? const LikedMusicPage()
+              : const PlaylistDetailPage(
+                  entry: SearchEntry(id: '7', name: '私有歌单')),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(repo.request!.kind,
+          liked ? PlaylistDetailKind.liked : PlaylistDetailKind.created);
+      expect(find.text(liked ? '我喜欢的音乐' : '私有歌单'), findsOneWidget);
+      expect(find.text('测试歌曲'), findsOneWidget);
+      expect(find.text('分享'), liked ? findsOneWidget : findsNothing);
+      expect(find.text('私密歌单'), liked ? findsNothing : findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async {
+        container.dispose();
+        await handler.dispose();
+      });
+    });
+  }
+}

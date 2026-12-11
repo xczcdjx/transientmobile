@@ -160,10 +160,10 @@ class _MinePageState extends ConsumerState<MinePage> {
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.only(
-              bottom: (bottom - 20).clamp(0.0, double.infinity)),
+              bottom: (bottom - 30).clamp(0.0, double.infinity)),
           child: Column(children: [
             SizedBox(
-                height: 310 + MediaQuery.paddingOf(context).top,
+                height: 265 + MediaQuery.paddingOf(context).top,
                 child: Stack(children: [
                   Positioned.fill(
                       child: ClipRect(

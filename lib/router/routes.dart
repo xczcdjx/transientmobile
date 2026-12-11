@@ -1,4 +1,6 @@
 class Routes {
+  static const likedMusic = '/music/liked';
+  static const playlistDetail = '/music/playlist';
   static const logs = '/settings/logs';
   static const settingList = '/settingList';
   static const liquidGlassTest = '/test/liquid-glass';

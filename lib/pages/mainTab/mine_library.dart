@@ -12,11 +12,13 @@ class MineLibrary extends ConsumerStatefulWidget {
       required this.path,
       this.type = '',
       this.saved = false,
+      this.onOpen,
       this.onMoreClick});
 
   final String path;
   final String type;
   final bool saved;
+  final ValueChanged<SearchEntry>? onOpen;
   final void Function(SearchEntry item, bool isPrivate)? onMoreClick;
 
   @override
@@ -56,6 +58,7 @@ class _MineLibraryState extends ConsumerState<MineLibrary> {
                                 .onSurfaceVariant))),
               for (final item in data.records)
                 MinePlaylistRow(
+                  onTap: () => widget.onOpen?.call(item),
                   title: item.name,
                   entry: item,
                   subtitle: [
@@ -94,68 +97,78 @@ class MinePlaylistRow extends StatelessWidget {
       required this.subtitle,
       this.entry,
       this.liked = false,
+      this.onTap,
       this.trailing});
 
   final String title;
   final String subtitle;
   final SearchEntry? entry;
   final bool liked;
+  final VoidCallback? onTap;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final artwork = entry?.image?.isNotEmpty == true;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
-      child: Row(children: [
-        Container(
-          width: 64,
-          height: 64,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  context.pc.withValues(alpha: .7),
-                  context.pc.withValues(alpha: .18)
-                ]),
-            border: Border.all(color: colors.onSurface.withValues(alpha: .06)),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(children: [
+          Container(
+            width: 64,
+            height: 64,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    context.pc.withValues(alpha: .7),
+                    context.pc.withValues(alpha: .18)
+                  ]),
+              border:
+                  Border.all(color: colors.onSurface.withValues(alpha: .06)),
+            ),
+            child: Stack(fit: StackFit.expand, children: [
+              if (artwork)
+                SearchArtwork(entry: entry!, kind: SearchKind.albums, size: 64),
+              if (liked && artwork)
+                ColoredBox(color: Colors.black.withValues(alpha: .24)),
+              if (liked)
+                Icon(Icons.favorite_rounded,
+                    color: artwork ? Colors.white : colors.onPrimary, size: 30)
+              else if (!artwork)
+                Icon(Icons.queue_music_rounded, color: context.pc, size: 28),
+            ]),
           ),
-          child: Stack(fit: StackFit.expand, children: [
-            if (artwork)
-              SearchArtwork(entry: entry!, kind: SearchKind.albums, size: 64),
-            if (liked && artwork)
-              ColoredBox(color: Colors.black.withValues(alpha: .24)),
-            if (liked)
-              Icon(Icons.favorite_rounded,
-                  color: artwork ? Colors.white : colors.onPrimary, size: 30)
-            else if (!artwork)
-              Icon(Icons.queue_music_rounded, color: context.pc, size: 28),
-          ]),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600, height: 1.3, letterSpacing: .1)),
-          const SizedBox(height: 7),
-          Text(subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 12,
-                  height: 1.3,
-                  color: colors.onSurfaceVariant.withValues(alpha: .8))),
-        ])),
-        if (trailing != null) trailing!,
-      ]),
+          const SizedBox(width: 14),
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                        letterSpacing: .1)),
+                const SizedBox(height: 7),
+                Text(subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 12,
+                        height: 1.3,
+                        color: colors.onSurfaceVariant.withValues(alpha: .8))),
+              ])),
+          if (trailing != null) trailing!,
+        ]),
+      ),
     );
   }
 }
