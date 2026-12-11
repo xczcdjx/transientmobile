@@ -6,5 +6,8 @@
 	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<!-- LockCachingAudioSource serves audio through a loopback HTTP proxy. -->
+	<key>com.apple.security.network.server</key>
+	<true/>
 </dict>
 </plist>
