@@ -1,0 +1,147 @@
+name: Build desktop apps
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 要构建的平台
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - windows
+          - linux
+          - macos
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-build-${{ github.ref }}-${{ inputs.platform }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-22.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: plan
+        name: Select build platforms
+        env:
+          BUILD_PLATFORM: ${{ inputs.platform }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          targets = [
+              {"platform": "windows", "runner": "windows-2022", "arch": "x64"},
+              {"platform": "linux", "runner": "ubuntu-22.04", "arch": "x64"},
+              {"platform": "macos", "runner": "macos-15", "arch": "arm64"},
+          ]
+          selected = [t for t in targets if os.environ['BUILD_PLATFORM'] in ('all', t['platform'])]
+          if not selected:
+              raise SystemExit('Unsupported platform')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('matrix=' + json.dumps({'include': selected}) + '\n')
+          PY
+
+  desktop:
+    needs: plan
+    name: ${{ matrix.platform }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      PUB_HOSTED_URL: https://pub.flutter-io.cn
+      FLUTTER_STORAGE_BASE_URL: https://storage.googleapis.com
+      CI: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev \
+            libstdc++-12-dev libglu1-mesa liblzma-dev libx11-dev libxi-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      - name: Set dependency cache location
+        run: printf 'PUB_CACHE=%s/transient-pub-cache\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        name: Cache pinned Flutter SDK and engine artifacts
+        with:
+          path: ${{ runner.temp }}/transient-flutter
+          key: desktop-flutter-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tool/ci/desktop_build.json') }}
+      - uses: actions/cache@v4
+        name: Cache Dart dependencies
+        with:
+          path: ${{ env.PUB_CACHE }}
+          key: desktop-pub-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pubspec.lock', 'tool/ci/desktop_build.json') }}
+          restore-keys: |
+            desktop-pub-v1-${{ runner.os }}-${{ runner.arch }}-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned Flutter SDK
+        run: |
+          git config --global core.longpaths true
+          python tool/ci/setup_flutter.py
+      - name: Prepare desktop toolchain
+        run: |
+          flutter --version
+          flutter config --no-analytics --enable-${{ matrix.platform }}-desktop
+          flutter precache --${{ matrix.platform }}
+          flutter pub get
+      - name: Generate Freezed and JSON models
+        run: dart run build_runner build --delete-conflicting-outputs --build-filter='lib/models/**'
+      - name: Verify desktop window controls
+        run: flutter test --no-pub test/desktop_window_frame_test.dart
+      - id: build
+        name: Build release application
+        run: |
+          flutter build ${{ matrix.platform }} --release --no-pub --tree-shake-icons \
+            --split-debug-info=build/symbols/${{ matrix.platform }} \
+            --dart-define=USE_LOCAL_API=false
+      - name: Package complete application bundle
+        run: python tool/ci/package_desktop.py ${{ matrix.platform }} --arch ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        name: Upload application packages
+        with:
+          name: Transient-Music-${{ matrix.platform }}-${{ matrix.arch }}
+          path: build/dist/*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        name: Save debugging symbols separately
+        if: always() && steps.build.outcome == 'success'
+        with:
+          name: Transient-Music-symbols-${{ matrix.platform }}-${{ matrix.arch }}
+          path: build/symbols/${{ matrix.platform }}/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Write build summary
+        env:
+          BUILD_PLATFORM: ${{ matrix.platform }}
+          BUILD_ARCH: ${{ matrix.arch }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as output:
+              output.write('### Transient Music — ' + os.environ['BUILD_PLATFORM'] + ' ' + os.environ['BUILD_ARCH'] + '\n\n')
+              for path in sorted(Path('build/dist').iterdir()):
+                  output.write(f'- `{path.name}`: {path.stat().st_size / 1024 / 1024:.1f} MiB\n')
+              output.write('\nDownload the packages from this run’s Artifacts. Symbols are stored separately.\n')
+          PY

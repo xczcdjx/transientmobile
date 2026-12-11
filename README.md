@@ -51,3 +51,31 @@ Dio 日志仅记录方法、路径、状态码、错误类型和耗时，不记�
 单曲点击即可播放，菜单可设为下一首或加入播放队列；歌手和专辑可进入详情查看并播放歌曲。封面复用统一媒体地址处理，音频地址仍从 `/music/playback/:id` 获取。
 
 接口为 `GET /explore/search`、`GET /explore/searchHint`、`GET /explore/singerDetail`、`GET /explore/albumDetail`。调试模式沿用 `BaseU.baseUrl` 的本地 API 地址；需要连接其他服务时通过 `--dart-define=API_BASE_URL=...` 指定包含 `/client` 的地址。
+
+## GitHub Actions 桌面打包
+
+工作流位于 `.github/workflows/desktop-build.yml`，仅手动触发，不自动发布 Release。
+将本次新增的工作流和 `tool/ci` 文件提交并推送到 GitHub 默认分支后，进入仓库的
+**Actions → Build desktop apps → Run workflow**，选择 `all` 或单独平台。
+无需在本机重新配置 Windows/Linux 环境变量，也不需要签名密钥或额外的 GitHub Token。
+
+| 平台 | 构建环境 | Artifacts 中的安装包 |
+| --- | --- | --- |
+| Windows x64 | Windows 2022 | ZIP，包含 EXE、DLL 和 data 完整目录 |
+| Linux x64 | Ubuntu 22.04 | tar.gz，保留可执行权限与符号链接 |
+| macOS ARM64 | macOS 15 | `.app.zip` 和 `.dmg` |
+
+SDK 使用当前项目的鸿蒙 Flutter `3.35.7+ohos-1.0.7`，提交号固定在
+`tool/ci/desktop_build.json`。三个共享依赖直接通过 `pubspec.yaml` 引用公共仓库
+`xczcdjx/flutter_transfer_harmony_packages`，并固定提交号，本地与 CI 使用相同配置。
+shared_preferences 通过根项目 override 统一来源，兼容共享包原来的依赖声明。
+
+CI 会自动下载并缓存 SDK、获取依赖、生成被 Git 忽略的 Freezed/JSON 文件，
+执行窗口组件测试，再进行 release 构建。默认使用正式 API，裁剪图标并分离调试符号。
+安装包保留 14 天，调试符号单独保留 30 天；下载后按版本备份符号用于还原异常堆栈。
+macOS 产物未配置 Developer ID 签名或 Apple 公证；Windows ZIP 是便携包，不是安装向导。
+首次云端运行仍需验证各平台原生编译与依赖下载，构建成功不代表已完成播放功能的实机测试。
+
+更新 SDK 时修改 `tool/ci/desktop_build.json` 中的提交号；更新共享包时修改
+`pubspec.yaml` 中的三个 Git ref，再运行 `./flutterw pub get` 更新锁文件。
+若共享包仓库以后改为私有，需要另行配置有权读取该仓库的凭据。

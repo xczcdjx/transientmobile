@@ -53,12 +53,10 @@ dependencies:
   rxdart: ^0.27.7
   flutter_riverpod: ^2.6.1
   go_router: ^15.1.2
-  easy_localization:
-    path: '../../Flutter/mPackages/easy_localization'
-#  shared_preferences:
-#    git:
-#      url: "https://gitcode.com/openharmony-tpc/flutter_packages.git"
-#      path: "packages/shared_preferences/shared_preferences"
+  #  shared_preferences:
+  #    git:
+  #      url: "https://gitcode.com/openharmony-tpc/flutter_packages.git"
+  #      path: "packages/shared_preferences/shared_preferences"
   shared_preferences:
     git:
       url: https://gitcode.com/CPF-Flutter/flutter_packages.git
@@ -90,12 +88,26 @@ dependencies:
   flutter_cache_manager: ^3.3.1
   flutter_lyric: ^2.0.4+6
   text_scroll: ^0.2.1
+# local
+  easy_localization:
+    git:
+      url: https://github.com/xczcdjx/flutter_transfer_harmony_packages.git
+      ref: 6eb4389fcfb715e8004a42ef2c2e7f1ec20d5170
+      path: easy_localization
   liquid_glass_widgets:
-    path: '../../Flutter/mPackages/liquid_glass_widgets-1.20.0'
+    git:
+      url: https://github.com/xczcdjx/flutter_transfer_harmony_packages.git
+      ref: 6eb4389fcfb715e8004a42ef2c2e7f1ec20d5170
+      path: liquid_glass_widgets-1.20.0
+  animated_particles:
+    git:
+      url: https://github.com/xczcdjx/flutter_transfer_harmony_packages.git
+      ref: 6eb4389fcfb715e8004a42ef2c2e7f1ec20d5170
+      path: animated_particles
+#
   hive_ce: ^2.24.0
   path_provider: any
-  animated_particles:
-    path: '../../Flutter/mPackages/animated_particles'
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -104,6 +116,12 @@ dev_dependencies:
   json_serializable: ^6.8.0
 
 dependency_overrides:
+  # Keep the app and the shared easy_localization package on the same Git source.
+  shared_preferences:
+    git:
+      url: https://gitcode.com/CPF-Flutter/flutter_packages.git
+      path: packages/shared_preferences/shared_preferences
+      ref: br_shared_preferences-v2.5.4_ohos
   # Talker's export action uses the Harmony implementation of share_plus.
   share_plus:
     git:

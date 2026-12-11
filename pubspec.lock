@@ -20,9 +20,11 @@ packages:
   animated_particles:
     dependency: "direct main"
     description:
-      path: "../../Flutter/mPackages/animated_particles"
-      relative: true
-    source: path
+      path: animated_particles
+      ref: "6eb4389fcfb715e8004a42ef2c2e7f1ec20d5170"
+      resolved-ref: "6eb4389fcfb715e8004a42ef2c2e7f1ec20d5170"
+      url: "https://github.com/xczcdjx/flutter_transfer_harmony_packages.git"
+    source: git
     version: "0.1.0"
   ansicolor:
     dependency: transitive
@@ -377,9 +379,11 @@ packages:
   easy_localization:
     dependency: "direct main"
     description:
-      path: "../../Flutter/mPackages/easy_localization"
-      relative: true
-    source: path
+      path: easy_localization
+      ref: "6eb4389fcfb715e8004a42ef2c2e7f1ec20d5170"
+      resolved-ref: "6eb4389fcfb715e8004a42ef2c2e7f1ec20d5170"
+      url: "https://github.com/xczcdjx/flutter_transfer_harmony_packages.git"
+    source: git
     version: "3.0.9"
   easy_logger:
     dependency: transitive
@@ -683,9 +687,11 @@ packages:
   liquid_glass_widgets:
     dependency: "direct main"
     description:
-      path: "../../Flutter/mPackages/liquid_glass_widgets-1.20.0"
-      relative: true
-    source: path
+      path: "liquid_glass_widgets-1.20.0"
+      ref: "6eb4389fcfb715e8004a42ef2c2e7f1ec20d5170"
+      resolved-ref: "6eb4389fcfb715e8004a42ef2c2e7f1ec20d5170"
+      url: "https://github.com/xczcdjx/flutter_transfer_harmony_packages.git"
+    source: git
     version: "1.20.0"
   logging:
     dependency: transitive
