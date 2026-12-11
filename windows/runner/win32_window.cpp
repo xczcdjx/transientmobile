@@ -133,11 +133,18 @@ bool Win32Window::Create(const std::wstring& title,
   HMONITOR monitor = MonitorFromPoint(target_point, MONITOR_DEFAULTTONEAREST);
   UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
   double scale_factor = dpi / 96.0;
+  RECT minimum_rect = {0, 0, Scale(414, scale_factor), Scale(736, scale_factor)};
+  AdjustWindowRectExForDpi(&minimum_rect, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
+  const int requested_width = Scale(size.width, scale_factor);
+  const int requested_height = Scale(size.height, scale_factor);
+  const int minimum_width = minimum_rect.right - minimum_rect.left;
+  const int minimum_height = minimum_rect.bottom - minimum_rect.top;
 
   HWND window = CreateWindow(
       window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
       Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      Scale(size.width, scale_factor), Scale(size.height, scale_factor),
+      requested_width < minimum_width ? minimum_width : requested_width,
+      requested_height < minimum_height ? minimum_height : requested_height,
       nullptr, nullptr, GetModuleHandle(nullptr), this);
 
   if (!window) {
@@ -179,6 +186,22 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    case WM_GETMINMAXINFO: {
+      const UINT dpi = FlutterDesktopGetDpiForMonitor(
+          MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
+      const double scale_factor = dpi / 96.0;
+      RECT minimum_rect = {0, 0, Scale(414, scale_factor),
+                           Scale(736, scale_factor)};
+      AdjustWindowRectExForDpi(
+          &minimum_rect, static_cast<DWORD>(GetWindowLongPtr(hwnd, GWL_STYLE)),
+          GetMenu(hwnd) != nullptr,
+          static_cast<DWORD>(GetWindowLongPtr(hwnd, GWL_EXSTYLE)), dpi);
+      auto info = reinterpret_cast<MINMAXINFO*>(lparam);
+      info->ptMinTrackSize.x = minimum_rect.right - minimum_rect.left;
+      info->ptMinTrackSize.y = minimum_rect.bottom - minimum_rect.top;
+      return 0;
+    }
+
     case WM_DESTROY:
       window_handle_ = nullptr;
       Destroy();

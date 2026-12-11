@@ -11,5 +11,12 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()
+
+    contentMinSize = NSSize(width: 414, height: 736)
+    let contentSize = contentRect(forFrameRect: frame).size
+    setContentSize(NSSize(
+      width: 1080,
+      height: max(contentSize.height, contentMinSize.height)
+    ))
   }
 }
