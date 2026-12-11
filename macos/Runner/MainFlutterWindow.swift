@@ -12,6 +12,10 @@ class MainFlutterWindow: NSWindow {
 
     super.awakeFromNib()
 
+    titleVisibility = .hidden
+    titlebarAppearsTransparent = true
+    styleMask.insert(.fullSizeContentView)
+
     contentMinSize = NSSize(width: 414, height: 736)
     let contentSize = contentRect(forFrameRect: frame).size
     setContentSize(NSSize(

@@ -1,4 +1,6 @@
 import 'utils/app_log.dart';
+import 'service/desktop_window.dart';
+import 'widgets/desktop_window_frame.dart';
 import 'package:transientmobile/utils/HiveUtil.dart';
 
 import 'constants/index.dart';
@@ -12,7 +14,6 @@ import 'package:transientmobile/service/audioHandlerService.dart';
 import 'package:transientmobile/store/index.dart';
 import 'package:transientmobile/styles/theme.dart';
 import 'utils/settings_storage.dart';
-import 'utils/preferences_migration.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // late AudioPlayerHandler _audioHandler;
@@ -20,6 +21,7 @@ void main() => AppLog.run(_startApp);
 
 Future<void> _startApp() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDesktopWindow();
   await EasyLocalization.ensureInitialized();
   await AppGlass.initialize();
   // 初始化Hive
@@ -61,6 +63,7 @@ class MyApp extends ConsumerWidget {
     // print("lang ${Localizations.localeOf(context)}");
     final settings = ref.watch(settingProvider);
     return MaterialApp.router(
+      debugShowCheckedModeBanner: !hasDesktopWindow,
       theme: buildAppTheme(Brightness.light, settings.themeColor),
       darkTheme: buildAppTheme(Brightness.dark, settings.themeColor),
       themeMode: settings.themeMode,
@@ -69,12 +72,13 @@ class MyApp extends ConsumerWidget {
       locale: context.locale,
       routerConfig: router,
       title: 'Transient Music',
-      builder: (context, child) => AppGlass.wrap(NetworkStatusBanner(
-          // 网络恢复时重新调用系统配置接口
-          onNetworkAvailable: (restored) => ref
-              .read(sysConfigProvider.notifier)
-              .initConfig(onlyIfMissing: !restored),
-          child: child ?? const SizedBox.shrink())),
+      builder: (context, child) => DesktopWindowFrame(
+          child: AppGlass.wrap(NetworkStatusBanner(
+              // 网络恢复时重新调用系统配置接口
+              onNetworkAvailable: (restored) => ref
+                  .read(sysConfigProvider.notifier)
+                  .initConfig(onlyIfMissing: !restored),
+              child: child ?? const SizedBox.shrink()))),
     );
   }
 }
