@@ -8,10 +8,16 @@ import '../../extensions/customColors.dart';
 /// A flat list: playlists are always visible, with pagination for large libraries.
 class MineLibrary extends ConsumerStatefulWidget {
   const MineLibrary(
-      {super.key, required this.path, this.type = '', this.saved = false});
+      {super.key,
+      required this.path,
+      this.type = '',
+      this.saved = false,
+      this.onMoreClick});
+
   final String path;
   final String type;
   final bool saved;
+  final void Function(SearchEntry item, bool isPrivate)? onMoreClick;
 
   @override
   ConsumerState<MineLibrary> createState() => _MineLibraryState();
@@ -60,6 +66,15 @@ class _MineLibraryState extends ConsumerState<MineLibrary> {
                         item.raw['isPrivate'] == 1)
                       '私密',
                   ].join(' · '),
+                  trailing: IconButton(
+                    tooltip: '歌单操作',
+                    onPressed: () {
+                      final isPrivate = item.raw['isPrivate'] == true ||
+                          item.raw['isPrivate'] == 1;
+                      widget.onMoreClick?.call(item, isPrivate);
+                    },
+                    icon: const Icon(Icons.more_vert),
+                  ),
                 ),
               if (page == _pages &&
                   data.records.isNotEmpty &&
@@ -80,6 +95,7 @@ class MinePlaylistRow extends StatelessWidget {
       this.entry,
       this.liked = false,
       this.trailing});
+
   final String title;
   final String subtitle;
   final SearchEntry? entry;

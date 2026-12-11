@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/index.dart';
+import '../../components/popup/action_popover.dart';
 import '../../extensions/customColors.dart';
+import '../../models/search_result.dart';
 import '../../service/mine_repository.dart';
 import 'mine_library.dart';
 
@@ -12,12 +14,29 @@ enum _MusicFilter {
   saved('收藏');
 
   const _MusicFilter(this.label);
+
   final String label;
 }
 
+enum _PlaylistAction { share, download, playAll }
+
 class MineMusicSection extends ConsumerStatefulWidget {
-  const MineMusicSection({super.key, required this.loggedIn});
+  const MineMusicSection({
+    super.key,
+    required this.loggedIn,
+    this.onShare,
+    this.onDownload,
+    this.onPlayAll,
+    this.onPlayLiked,
+  });
+
   final bool loggedIn;
+  final ValueChanged<SearchEntry>? onShare;
+  final ValueChanged<SearchEntry>? onDownload;
+  final ValueChanged<SearchEntry>? onPlayAll;
+
+  /// Play all liked songs, whose list is separate from a playlist entry.
+  final VoidCallback? onPlayLiked;
 
   @override
   ConsumerState<MineMusicSection> createState() => _MineMusicSectionState();
@@ -162,18 +181,60 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
                       Offstage(
                           offstage: _filter != _MusicFilter.all &&
                               _filter != _MusicFilter.created,
-                          child: const MineLibrary(path: MusicU.musList)),
+                          child: MineLibrary(
+                            path: MusicU.musList,
+                            onMoreClick: _showPlaylistActions,
+                          )),
                       Offstage(
                           offstage: _filter != _MusicFilter.all &&
                               _filter != _MusicFilter.saved,
-                          child: const MineLibrary(
-                              path: MineU.favorite, type: '3', saved: true)),
+                          child: MineLibrary(
+                            path: MineU.favorite,
+                            type: '3',
+                            saved: true,
+                            onMoreClick: _showPlaylistActions,
+                          )),
                     ]),
             ),
           ]),
         ),
       ),
     );
+  }
+
+  Future<void> _showPlaylistActions(SearchEntry item, bool isPrivate) async {
+    final action = await showActionPopover<_PlaylistAction>(
+      context: context,
+      actions: [
+        if (!isPrivate)
+          const PopoverAction(
+            value: _PlaylistAction.share,
+            label: '分享',
+            icon: Icons.ios_share_rounded,
+          ),
+        const PopoverAction(
+          value: _PlaylistAction.download,
+          label: '下载',
+          icon: Icons.downloading_rounded,
+        ),
+        const PopoverAction(
+          value: _PlaylistAction.playAll,
+          label: '播放全部',
+          icon: Icons.play_circle_outline_rounded,
+        ),
+      ],
+    );
+    if (!mounted) return;
+    switch (action) {
+      case _PlaylistAction.share:
+        widget.onShare?.call(item);
+      case _PlaylistAction.download:
+        widget.onDownload?.call(item);
+      case _PlaylistAction.playAll:
+        widget.onPlayAll?.call(item);
+      case null:
+        break;
+    }
   }
 
   int? _countFor(_MusicFilter filter) {
@@ -194,10 +255,14 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
     final liked = ref.watch(minePageProvider(query));
     return liked.when(
       data: (data) => MinePlaylistRow(
-          title: '我喜欢的音乐',
-          subtitle: '歌单 · ${data.total} 首',
-          liked: true,
-          entry: data.records.firstOrNull),
+        title: '我喜欢的音乐',
+        subtitle: '歌单 · ${data.total} 首',
+        liked: true,
+        entry: data.records.firstOrNull,
+        trailing: TextButton(
+            onPressed: () => widget.onPlayLiked?.call(),
+            child: const Text('播放全部')),
+      ),
       loading: () => const MinePlaylistRow(
           title: '我喜欢的音乐', subtitle: '正在加载歌曲…', liked: true),
       error: (_, __) => MinePlaylistRow(
