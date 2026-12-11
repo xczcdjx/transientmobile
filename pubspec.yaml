@@ -55,10 +55,15 @@ dependencies:
   go_router: ^15.1.2
   easy_localization:
     path: '../../Flutter/mPackages/easy_localization'
+#  shared_preferences:
+#    git:
+#      url: "https://gitcode.com/openharmony-tpc/flutter_packages.git"
+#      path: "packages/shared_preferences/shared_preferences"
   shared_preferences:
     git:
-      url: "https://gitcode.com/openharmony-tpc/flutter_packages.git"
-      path: "packages/shared_preferences/shared_preferences"
+      url: https://gitcode.com/CPF-Flutter/flutter_packages.git
+      path: packages/shared_preferences/shared_preferences
+      ref: br_shared_preferences-v2.5.4_ohos
   oktoast: ^3.4.0
   google_nav_bar: ^5.0.7
   window_manager: 0.5.1
@@ -68,7 +73,7 @@ dependencies:
       path: "packages/audioplayers"
   audio_service:
     git:
-      url: "https://gitcode.com/openharmony-sig/fluttertpc_audio_service.git"
+      url: "https://gitcode.com/CPF-Flutter/fluttertpc_audio_service.git"
       path: "audio_service"
   webview_flutter:
     git:
@@ -119,7 +124,7 @@ dependency_overrides:
     path: third_party/audioplayers_ohos
   path_provider:
     git:
-      url: "https://gitcode.com/openharmony-sig/flutter_packages.git"
+      url: "https://gitcode.com/CPF-Flutter/flutter_packages.git"
       path: "packages/path_provider/path_provider"
 
   # The "flutter_lints" package below contains a set of recommended lints to

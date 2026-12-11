@@ -53,8 +53,8 @@ packages:
     description:
       path: audio_service
       ref: HEAD
-      resolved-ref: "43be9f21aa33cde5a7855691a00ce52aa06014a7"
-      url: "https://gitcode.com/openharmony-sig/fluttertpc_audio_service.git"
+      resolved-ref: "89d712c150cd979692fb360fe698bd107c7eae47"
+      url: "https://gitcode.com/CPF-Flutter/fluttertpc_audio_service.git"
     source: git
     version: "0.18.13"
   audio_service_ohos:
@@ -380,7 +380,7 @@ packages:
       path: "../../Flutter/mPackages/easy_localization"
       relative: true
     source: path
-    version: "3.0.8"
+    version: "3.0.9"
   easy_logger:
     dependency: transitive
     description:
@@ -780,8 +780,8 @@ packages:
     description:
       path: "packages/path_provider/path_provider"
       ref: HEAD
-      resolved-ref: aa8bd278b88bd13ade0d4d95e802b8a29865d028
-      url: "https://gitcode.com/openharmony-sig/flutter_packages.git"
+      resolved-ref: "26654f3f1b1a1183b9ca9c4ccb9c95168fa81262"
+      url: "https://gitcode.com/CPF-Flutter/flutter_packages.git"
     source: git
     version: "2.1.0"
   path_provider_android:
@@ -959,19 +959,19 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/shared_preferences/shared_preferences"
-      ref: HEAD
-      resolved-ref: aa8bd278b88bd13ade0d4d95e802b8a29865d028
-      url: "https://gitcode.com/openharmony-tpc/flutter_packages.git"
+      ref: "br_shared_preferences-v2.5.4_ohos"
+      resolved-ref: "143d83e7669a359a1ab1ee6558c4a2e4f7f4c53f"
+      url: "https://gitcode.com/CPF-Flutter/flutter_packages.git"
     source: git
-    version: "2.2.0"
+    version: "2.5.4"
   shared_preferences_android:
     dependency: transitive
     description:
       name: shared_preferences_android
-      sha256: "480ba4345773f56acda9abf5f50bd966f581dac5d514e5fc4a18c62976bbba7e"
+      sha256: e8d4762b1e2e8578fc4d0fd548cebf24afd24f49719c08974df92834565e2c53
       url: "https://pub.flutter-io.cn"
     source: hosted
-    version: "2.3.2"
+    version: "2.4.23"
   shared_preferences_foundation:
     dependency: transitive
     description:
@@ -992,11 +992,11 @@ packages:
     dependency: transitive
     description:
       path: "packages/shared_preferences/shared_preferences_ohos"
-      ref: HEAD
-      resolved-ref: aa8bd278b88bd13ade0d4d95e802b8a29865d028
+      ref: "br_shared_preferences-v2.5.4_ohos"
+      resolved-ref: "143d83e7669a359a1ab1ee6558c4a2e4f7f4c53f"
       url: "https://gitcode.com/openharmony-tpc/flutter_packages.git"
     source: git
-    version: "2.2.0"
+    version: "2.5.4"
   shared_preferences_platform_interface:
     dependency: transitive
     description:
