@@ -31,11 +31,68 @@ staging_dir=$(mktemp -d "${TMPDIR:-/tmp}/transient-music-dmg.XXXXXX")
 trap 'rm -rf "$staging_dir"' EXIT
 trap 'exit 1' HUP INT TERM
 
+run_with_progress() {
+  progress_label=$1
+  shift
+  progress_log="$staging_dir/progress.log"
+  progress_status="$staging_dir/progress.status"
+  rm -f "$progress_status"
+  progress_terminal=0
+  if [ -t 1 ]; then progress_terminal=1; fi
+
+  # Keep hdiutil's exit status: a plain pipeline would only return awk's status.
+  (
+    set +e
+    "$@" -puppetstrings 2>&1
+    command_result=$?
+    printf '%s\n' "$command_result" > "$progress_status"
+  ) | LC_ALL=C awk -v label="$progress_label" -v terminal="$progress_terminal" \
+      -v logfile="$progress_log" -v statusfile="$progress_status" '
+    function draw(percent, filled, bar, i) {
+      filled = int(percent * 30 / 100)
+      bar = ""
+      for (i = 0; i < 30; i++) bar = bar (i < filled ? "#" : "-")
+      if (terminal) printf "\r%s [%s] %3d%%", label, bar, percent
+      else printf "%s [%s] %3d%%\n", label, bar, percent
+      fflush()
+    }
+    BEGIN { last = 0; draw(0) }
+    {
+      print $0 > logfile
+      if ($0 ~ /^PERCENT:[0-9]/) {
+        percent = int(substr($0, 9) + 0)
+        if (percent > 100) percent = 100
+        if (percent != last && (terminal || percent == 100 ||
+            int(percent / 10) != int(last / 10))) {
+          draw(percent)
+          last = percent
+        }
+      }
+    }
+    END {
+      if ((getline status < statusfile) > 0 && status == 0 && last != 100)
+        draw(100)
+      if (terminal) printf "\n"
+    }
+  '
+
+  command_result=1
+  if [ -f "$progress_status" ]; then command_result=$(cat "$progress_status"); fi
+  if [ "$command_result" -ne 0 ]; then
+    printf '%s失败：\n' "$progress_label" >&2
+    cat "$progress_log" >&2
+    return "$command_result"
+  fi
+  printf '%s完成。\n' "$progress_label"
+}
+
+echo "准备安装文件…"
 ditto "$app_path" "$staging_dir/Transient Music.app"
 ln -s /Applications "$staging_dir/Applications"
-hdiutil create -volname "Transient Music" -srcfolder "$staging_dir" \
+run_with_progress "制作 DMG" hdiutil create \
+  -volname "Transient Music" -srcfolder "$staging_dir" \
   -format UDZO -imagekey zlib-level=9 -ov "$dmg_path"
-hdiutil verify "$dmg_path"
+run_with_progress "校验 DMG" hdiutil verify "$dmg_path"
 
 echo "APP: $app_path"
 echo "DMG: $dmg_path"
