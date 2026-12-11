@@ -68,7 +68,7 @@ class MyApp extends ConsumerWidget {
       supportedLocales: context.supportedLocales,
       locale: context.locale,
       routerConfig: router,
-      title: 'Transient',
+      title: 'Transient Music',
       builder: (context, child) => AppGlass.wrap(NetworkStatusBanner(
           // 网络恢复时重新调用系统配置接口
           onNetworkAvailable: (restored) => ref

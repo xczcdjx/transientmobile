@@ -1,6 +1,6 @@
 {
-    "name": "transientmobile",
-    "short_name": "transientmobile",
+    "name": "Transient Music",
+    "short_name": "Transient Music",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
