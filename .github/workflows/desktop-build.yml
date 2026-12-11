@@ -73,9 +73,22 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
+          # LLVM's libunwind-N-dev headers conflict with Ubuntu's libunwind-dev,
+          # which GStreamer requires on Jammy. Keep the runtime libraries.
+          llvm_unwind_devs=()
+          while IFS= read -r package; do
+            llvm_unwind_devs+=("$package")
+          done < <(
+            dpkg-query -W -f='${binary:Package} ${db:Status-Status}\n' \
+              'libunwind-[0-9]*-dev' 2>/dev/null |
+              awk '$2 == "installed" { print $1 }'
+          )
+          if [[ -n "${llvm_unwind_devs[*]:-}" ]]; then
+            sudo apt-get remove -y "${llvm_unwind_devs[@]}"
+          fi
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev \
             libstdc++-12-dev libglu1-mesa liblzma-dev libx11-dev libxi-dev \
-            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+            libunwind-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       - name: Set dependency cache location
         run: printf 'PUB_CACHE=%s/transient-pub-cache\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
