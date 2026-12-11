@@ -64,6 +64,9 @@ jobs:
     env:
       PUB_HOSTED_URL: https://pub.flutter-io.cn
       FLUTTER_STORAGE_BASE_URL: https://storage.googleapis.com
+      # Dependency repositories contain missing LFS example assets. Pub clones
+      # their default branch before checking out the locked package revision.
+      GIT_LFS_SKIP_SMUDGE: '1'
       CI: true
     steps:
       - uses: actions/checkout@v4
