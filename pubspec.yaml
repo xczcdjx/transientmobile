@@ -50,6 +50,9 @@ dependencies:
       ref: 5.1.20-ohos-1.0.0
   just_audio:
     path: third_party/just_audio
+  # just_audio has no built-in Windows backend. audioplayers_windows serves
+  # the legacy API only and cannot handle just_audio's native channels.
+  just_audio_windows: 0.2.4
   rxdart: ^0.27.7
   flutter_riverpod: ^2.6.1
   go_router: ^15.1.2

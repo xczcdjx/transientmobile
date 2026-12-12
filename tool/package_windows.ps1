@@ -10,6 +10,9 @@ $outputDir = Join-Path $projectDir 'build/dist'
 if (!(Test-Path (Join-Path $releaseDir 'transientmobile.exe'))) {
     throw "Build the Windows release first: $releaseDir"
 }
+if (!(Test-Path (Join-Path $releaseDir 'just_audio_windows_plugin.dll'))) {
+    throw 'The just_audio Windows playback backend is missing. Run flutter pub get and rebuild the Windows release before packaging.'
+}
 
 # Inno Setup is preinstalled on GitHub's Windows runners. Locally it only needs
 # to be installed once; no PATH changes are necessary.

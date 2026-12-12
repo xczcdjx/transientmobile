@@ -3485,8 +3485,6 @@ class LockCachingAudioSource extends StreamAudioSource {
       throw Exception('HTTP Status Error: ${response.statusCode}');
     }
     (await _partialCacheFile).createSync(recursive: true);
-    // TODO: Should close sink after done, but it throws an error.
-    // ignore: close_sinks
     final sink = (await _partialCacheFile).openWrite();
     final sourceLength =
         response.contentLength == -1 ? null : response.contentLength;
@@ -3497,6 +3495,35 @@ class LockCachingAudioSource extends StreamAudioSource {
     final mimeFile = await _mimeFile;
     await mimeFile.writeAsString(mimeType);
     final inProgressResponses = <_InProgressCacheResponse>[];
+    Future<void> failDownload(Object error, StackTrace stack) async {
+      // Windows cannot remove/rename an open output file. Always release the
+      // writer, including when the origin disconnects before EOF.
+      try {
+        await sink.close();
+      } catch (_) {
+        // Preserve the original download error.
+      }
+      httpClient.close();
+      try {
+        (await _partialCacheFile).deleteSync();
+      } on FileSystemException {
+        // A reader may still hold this temporary file; do not hide the cause.
+      }
+      for (final req in _requests) {
+        req.fail(error, stack);
+      }
+      _requests.clear();
+      for (final res in inProgressResponses) {
+        if (!res.controller.isClosed) {
+          res.controller.addError(error, stack);
+          res.controller.close();
+        }
+      }
+      _response = null;
+      _downloading = false;
+      _downloadProgressSubject.addError(error, stack);
+    }
+
     late StreamSubscription<List<int>> subscription;
     var percentProgress = 0;
     void updateProgress(int newPercentProgress) {
@@ -3514,7 +3541,8 @@ class LockCachingAudioSource extends StreamAudioSource {
           : (sourceLength == 0)
               ? 100
               : (100 * _progress ~/ sourceLength);
-      updateProgress(newPercentProgress);
+      // A cache is complete only once the writer is closed and the file committed.
+      updateProgress(min(newPercentProgress, 99));
       sink.add(data);
       final readyRequests = _requests
           .where((request) =>
@@ -3619,33 +3647,25 @@ class LockCachingAudioSource extends StreamAudioSource {
         });
       }
     }, onDone: () async {
-      if (sourceLength == null) {
-        updateProgress(100);
-      }
-      for (var cacheResponse in inProgressResponses) {
-        if (!cacheResponse.controller.isClosed) {
-          cacheResponse.controller.close();
+      try {
+        // Flush and close before committing the cache. macOS allows renaming
+        // open files, but the same code can fail with sharing violations on Windows.
+        await sink.close();
+        for (var cacheResponse in inProgressResponses) {
+          if (!cacheResponse.controller.isClosed) {
+            cacheResponse.controller.close();
+          }
         }
+        (await _partialCacheFile).renameSync(cacheFile.path);
+        updateProgress(100);
+        _downloading = false;
+      } catch (error, stack) {
+        await failDownload(error, stack);
+      } finally {
+        await subscription.cancel();
+        httpClient.close();
       }
-      (await _partialCacheFile).renameSync(cacheFile.path);
-      await subscription.cancel();
-      httpClient.close();
-      _downloading = false;
-    }, onError: (Object e, StackTrace stackTrace) async {
-      (await _partialCacheFile).deleteSync();
-      httpClient.close();
-      // Fail all pending requests
-      for (final req in _requests) {
-        req.fail(e, stackTrace);
-      }
-      _requests.clear();
-      // Close all in progress requests
-      for (final res in inProgressResponses) {
-        res.controller.addError(e, stackTrace);
-        res.controller.close();
-      }
-      _downloading = false;
-    }, cancelOnError: true);
+    }, onError: failDownload, cancelOnError: true);
     return response;
   }
 

@@ -34,3 +34,9 @@ LockCachingAudioSource and downloadProgressStream for actual continuous file
 download. The bar maps downloaded bytes to track duration (approximate for VBR);
 loading animation still follows player buffering state. Cache uses just_audio's
 temporary cache directory and is not a permanent offline-download library.
+
+Cache finalization closes the output stream before renaming the `.part` file,
+so Windows does not keep the completed cache locked by its writer. Download or
+commit failures close the writer and surface through the download progress
+stream rather than escaping an async stream callback. Desktop CI runs the cache
+regression tests on Windows as well as macOS/Linux.

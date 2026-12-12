@@ -124,6 +124,12 @@ GitCode HTTPS/LFS 设置和镜像地址仅对本次脚本调用生效，结束�
 相同架构的新版本会复用安装位置。ZIP 和安装程序都包含 app-local VC++ 运行库，
 从 Visual Studio 的 `VC/Redist/MSVC` 目录获取，PDB 调试文件单独保存到 `build/symbols/windows/native/`。
 
+应用的播放链路使用 `just_audio`，Windows 通过固定版本的 `just_audio_windows` 接入 WinRT MediaPlayer。
+`audioplayers_windows` 不能代替这个后端。执行 pub get 后 Flutter 会自动生成插件注册和 CMake 链接配置，
+完整 Release、ZIP 和安装程序中均需包含 `just_audio_windows_plugin.dll`；打包脚本缺少该 DLL 时会终止，
+要求重新获取依赖并编译。新增依赖后，已有的旧 Release 目录需要重建，不能仅重新压缩。
+流式缓存还会在写入流关闭后才提交 `.part` 文件，提交成功再显示 100%；下载或提交失败会写入运行日志。
+
 已经执行过 `flutter build windows --release` 时，无需重新编译，直接打包：
 
 ```powershell
