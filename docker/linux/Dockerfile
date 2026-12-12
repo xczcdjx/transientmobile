@@ -18,7 +18,7 @@ RUN sed -i "s|http://archive.ubuntu.com/ubuntu|${APT_MIRROR}|g; s|http://securit
       clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev \
       libglu1-mesa liblzma-dev libx11-dev libxi-dev libunwind-dev \
       libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-      dpkg-dev desktop-file-utils file \
+      dpkg-dev desktop-file-utils file libmpv1 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace

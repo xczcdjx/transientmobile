@@ -53,6 +53,9 @@ dependencies:
   # just_audio has no built-in Windows backend. audioplayers_windows serves
   # the legacy API only and cannot handle just_audio's native channels.
   just_audio_windows: 0.2.4
+  # Linux uses libmpv through media_kit; other platforms keep their native backend.
+  just_audio_media_kit: 2.1.0
+  media_kit_libs_linux: 1.2.1
   rxdart: ^0.27.7
   flutter_riverpod: ^2.6.1
   go_router: ^15.1.2

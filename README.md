@@ -175,6 +175,11 @@ chmod +x build/docker/linux/Transient-Music-linux-x64.AppImage
 ```
 
 Linux 产物面向 Ubuntu 22.04 或兼容的新系统，使用系统的 GTK 3、OpenGL 和 GStreamer。
+Linux 的 `just_audio` 播放通过 `just_audio_media_kit` 接入系统 libmpv，应用启动时先注册该后端；
+Windows 继续使用 `just_audio_windows`，macOS、手机及鸿蒙沿用各自实现。
+Actions 和 Compose 的 Ubuntu 22.04 环境会安装 `libmpv1`，`.deb` 声明 `libmpv2 | libmpv1` 依赖。
+使用 AppImage 或 tar.gz 的目标机器也需安装 libmpv；Ubuntu 22.04 可执行 `sudo apt install libmpv1`，
+其他发行版安装对应的 libmpv 运行库。Linux 打包会检查 `libmedia_kit_libs_linux_plugin.so` 是否已进入 bundle。
 `.deb` 会声明运行库依赖并推荐音频插件；AppImage 保留 Flutter 应用及插件，
 不打包整套系统图形/音频库，目标系统也需安装这些运行库。
 若运行 AppImage 的环境无法挂载 FUSE，可加 `--appimage-extract-and-run` 参数。

@@ -1,5 +1,6 @@
 import 'utils/app_log.dart';
 import 'service/desktop_window.dart';
+import 'service/audio_backend.dart';
 import 'widgets/desktop_window_frame.dart';
 import 'package:transientmobile/utils/HiveUtil.dart';
 
@@ -21,6 +22,7 @@ void main() => AppLog.run(_startApp);
 
 Future<void> _startApp() async {
   WidgetsFlutterBinding.ensureInitialized();
+  initializeAudioBackend();
   await initializeDesktopWindow();
   await EasyLocalization.ensureInitialized();
   await AppGlass.initialize();

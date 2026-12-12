@@ -23,6 +23,8 @@ elif args.platform == "linux":
     bundle = root / f"build/linux/{args.arch}/release/bundle"
     if not (bundle / "transientmobile").is_file():
         raise SystemExit(f"Missing Linux release executable in {bundle}")
+    if not (bundle / "lib/libmedia_kit_libs_linux_plugin.so").is_file():
+        raise SystemExit("Linux playback backend missing. Run flutter pub get and rebuild the Linux release before packaging.")
     with tarfile.open(output / f"{name}.tar.gz", "w:gz", compresslevel=9) as archive:
         archive.add(bundle, arcname="Transient Music")
     from package_linux import package_linux

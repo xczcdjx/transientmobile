@@ -105,7 +105,7 @@ Priority: optional
 Architecture: {deb_arch}
 Maintainer: Transient Music contributors <noreply@users.noreply.github.com>
 Installed-Size: {(installed_size + 1023) // 1024}
-Depends: libc6 (>= 2.35), libgcc-s1, libstdc++6 (>= 12), libgtk-3-0 (>= 3.24), liblzma5, libgstreamer1.0-0, libgstreamer-plugins-base1.0-0
+Depends: libc6 (>= 2.35), libgcc-s1, libstdc++6 (>= 12), libgtk-3-0 (>= 3.24), liblzma5, libgstreamer1.0-0, libgstreamer-plugins-base1.0-0, libmpv2 | libmpv1
 Recommends: gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-libav
 Homepage: https://github.com/xczcdjx/transientmobile
 Description: Transient Music player

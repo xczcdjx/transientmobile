@@ -89,6 +89,9 @@ set_target_properties(${BINARY_NAME}
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
+# Use the system allocator; media_kit's optional allocator is unnecessary for
+# audio playback and otherwise downloads/builds mimalloc during configuration.
+set(MIMALLOC_USE_STATIC_LIBS OFF CACHE BOOL "Use the system allocator" FORCE)
 include(flutter/generated_plugins.cmake)
 
 
