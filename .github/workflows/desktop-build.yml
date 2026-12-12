@@ -120,9 +120,7 @@ jobs:
           python tool/ci/setup_flutter.py
       - name: Prepare desktop toolchain
         run: |
-          flutter --version
-          flutter config --no-analytics --no-enable-ohos --enable-${{ matrix.platform }}-desktop
-          flutter precache --${{ matrix.platform }}
+          bash tool/ci/prepare_desktop.sh ${{ matrix.platform }}
       - name: Resolve Dart dependencies with retries
         timeout-minutes: 15
         run: |

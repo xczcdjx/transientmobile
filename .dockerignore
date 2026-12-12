@@ -1,0 +1,5 @@
+**
+!docker/
+!docker/linux/
+!docker/linux/Dockerfile
+!docker/linux/build.sh

@@ -100,3 +100,35 @@ GitCode HTTPS/LFS 设置和镜像地址仅对本次脚本调用生效，结束�
 桌面构建关闭鸿蒙平台工具检查，因此无需安装 DevEco/Harmony SDK。
 Flutter 的平台开关会保留在 Windows 当前用户配置中；以后需要在这台 Windows 机器构建鸿蒙时，
 用同一 SDK 执行 `flutter config --enable-ohos`，并配置相应 SDK。
+
+## Docker Compose 本地 Linux 打包
+
+在安装并启动 Docker Desktop / Docker Engine 后，于项目根目录执行：
+
+```bash
+docker compose run --rm --build build-linux
+```
+
+Compose 会准备 Ubuntu 22.04 的 Linux x64 编译环境，自动下载固定版本的鸿蒙 Flutter，
+关闭桌面构建不需要的鸿蒙 SDK 检查，下载依赖、生成实体、执行窗口组件测试并打包。
+SDK 和 Pub 缓存保存在 Docker 命名卷，后续运行会复用。
+项目源码只读挂载，容器内单独编译，不覆盖本机 macOS/Windows 的构建缓存。
+
+成功后的产物：
+
+- `build/docker/linux/Transient-Music-linux-x64.tar.gz`：完整 Linux 应用目录。
+- `build/docker/linux/Transient-Music-linux-x64-symbols.tar.gz`：调试符号，单独保存。
+
+Apple Silicon Mac 上也可执行；这里固定为 `linux/amd64`，通过模拟构建 x64 应用，
+速度会比原生 Linux x64 慢。该服务用于构建，不运行桌面 GUI，也不生成 Windows/macOS 安装包。
+源码更新后直接再次运行同一命令即可。修改原生依赖或 Dockerfile 后，`--build` 会重建镜像。
+
+CI 与 Compose 共用 `tool/ci/prepare_desktop.sh`，每次都显式执行
+`flutter config --no-enable-ohos`。若 Actions 日志仍在 pub get 后报 `No Hmos SDK found`，
+请新建一次工作流，选择最新 `dev` 提交；旧构建记录的重跑不会更新其工作流版本。
+
+Docker 的 Ubuntu 软件源默认使用阿里云镜像；如需切换，可通过 `APT_MIRROR` 指定，例如：
+
+```bash
+APT_MIRROR=http://archive.ubuntu.com/ubuntu docker compose run --rm --build build-linux
+```
