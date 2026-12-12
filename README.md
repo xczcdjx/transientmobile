@@ -80,6 +80,26 @@ macOS 产物未配置 Developer ID 签名或 Apple 公证；Windows 安装程序
 `pubspec.yaml` 中的三个 Git ref，再运行 `./flutterw pub get` 更新锁文件。
 若共享包仓库以后改为私有，需要另行配置有权读取该仓库的凭据。
 
+## macOS Universal 打包
+
+在 macOS 上生成同时支持 Intel `x86_64` 和 Apple Silicon `arm64` 的 `.app` 与 `.dmg`：
+
+```bash
+FLUTTER_XCODE_ARCHS="x86_64 arm64" FLUTTER_XCODE_ONLY_ACTIVE_ARCH=NO \
+./flutterw build macos --release \
+  --tree-shake-icons \
+  --split-debug-info=build/symbols/macos &&
+./tool/build_macos_dmg.sh --skip-build --universal
+```
+
+等价的一键命令为 `./tool/build_macos_dmg.sh --universal`。
+`--universal` 会在制作 DMG 前校验 `.app` 中所有 Mach-O 原生二进制的双架构支持，
+包括主程序、Dart AOT、Flutter 引擎及插件；缺少任一架构时终止打包。
+当前项目 SDK 的普通 release 构建默认也会生成双架构；这里显式指定 Xcode 的架构设置，
+无需添加该 SDK 不支持的 `--target-platform` 参数。
+产物为 `build/macos/Build/Products/Release/Transient Music.app` 和
+`build/macos/dmg/Transient Music.dmg`，Universal 版本仍使用这两个路径。
+
 ## Windows 本机快速打包
 
 1. 安装 Git for Windows。

@@ -25,6 +25,15 @@ dart run build_runner build --delete-conflicting-outputs --build-filter="lib/mod
   --split-debug-info=build/symbols/macos &&
 ./tool/build_macos_dmg.sh --skip-build
 
+# macOS Universal（Intel + Apple Silicon）：生成双架构 .app 和 .dmg
+FLUTTER_XCODE_ARCHS="x86_64 arm64" FLUTTER_XCODE_ONLY_ACTIVE_ARCH=NO \
+./flutterw build macos --release \
+  --tree-shake-icons \
+  --split-debug-info=build/symbols/macos &&
+./tool/build_macos_dmg.sh --skip-build --universal
+# 也可以一条命令完成构建、架构校验及 DMG 打包：
+# ./tool/build_macos_dmg.sh --universal
+
 # Windows（在 Windows PowerShell 中执行，Flutter SDK 已加入 PATH）
 # 生成完整 Release 目录，不能只分发其中的 .exe
 flutter build windows --release --tree-shake-icons --split-debug-info=build/symbols/windows

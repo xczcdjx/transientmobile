@@ -5,17 +5,29 @@ set -eu
 project_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$project_dir"
 
-case "${1:-}" in
-  '')
+skip_build=0
+universal=0
+for option in "$@"; do
+  case "$option" in
+    --skip-build) skip_build=1 ;;
+    --universal) universal=1 ;;
+    *)
+      echo "Usage: $0 [--skip-build] [--universal]" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [ "$skip_build" -eq 0 ]; then
+  if [ "$universal" -eq 1 ]; then
+    FLUTTER_XCODE_ARCHS="x86_64 arm64" FLUTTER_XCODE_ONLY_ACTIVE_ARCH=NO \
+      ./flutterw build macos --release --tree-shake-icons \
+      --split-debug-info=build/symbols/macos
+  else
     ./flutterw build macos --release --tree-shake-icons \
       --split-debug-info=build/symbols/macos
-    ;;
-  --skip-build) ;;
-  *)
-    echo "Usage: $0 [--skip-build]" >&2
-    exit 1
-    ;;
-esac
+  fi
+fi
 
 app_path="$project_dir/build/macos/Build/Products/Release/Transient Music.app"
 dmg_dir="$project_dir/build/macos/dmg"
@@ -24,6 +36,23 @@ dmg_path="$dmg_dir/Transient Music.dmg"
 if [ ! -d "$app_path" ]; then
   echo "Release app not found: $app_path" >&2
   exit 1
+fi
+
+if [ "$universal" -eq 1 ]; then
+  echo "校验 Universal 架构（Intel x86_64 + Apple Silicon arm64）…"
+  # Check every embedded native binary, including Dart AOT, Flutter and plugins.
+  # A universal launcher alone cannot make a single-architecture plugin work.
+  find "$app_path" -type f | while IFS= read -r binary; do
+    case "$(/usr/bin/file -b "$binary")" in
+      *Mach-O*)
+        if ! /usr/bin/lipo "$binary" -verify_arch x86_64 arm64; then
+          echo "缺少 Universal 架构：$binary" >&2
+          exit 1
+        fi
+        ;;
+    esac
+  done
+  echo "Universal 架构校验通过。"
 fi
 
 mkdir -p "$dmg_dir"
