@@ -4,7 +4,6 @@ from pathlib import Path
 import shutil
 import subprocess
 import tarfile
-import zipfile
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("platform", choices=["windows", "linux", "macos"])
@@ -18,24 +17,16 @@ if args.platform == "windows":
     bundle = root / f"build/windows/{args.arch}/runner/Release"
     if not (bundle / "transientmobile.exe").is_file():
         raise SystemExit(f"Missing Windows release executable in {bundle}")
-    symbols = root / "build/symbols/windows/native"
-    with zipfile.ZipFile(output / f"{name}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for file in sorted(bundle.rglob("*")):
-            if not file.is_file():
-                continue
-            relative = file.relative_to(bundle)
-            if file.suffix.lower() == ".pdb":
-                destination = symbols / relative
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(file, destination)
-            else:
-                archive.write(file, Path("Transient Music") / relative)
+    subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                    str(root / "tool/package_windows.ps1"), "-Arch", args.arch], check=True)
 elif args.platform == "linux":
     bundle = root / f"build/linux/{args.arch}/release/bundle"
     if not (bundle / "transientmobile").is_file():
         raise SystemExit(f"Missing Linux release executable in {bundle}")
     with tarfile.open(output / f"{name}.tar.gz", "w:gz", compresslevel=9) as archive:
         archive.add(bundle, arcname="Transient Music")
+    from package_linux import package_linux
+    package_linux(root, bundle, output, args.arch)
 else:
     app = root / "build/macos/Build/Products/Release/Transient Music.app"
     if not app.is_dir():

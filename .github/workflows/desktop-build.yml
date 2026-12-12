@@ -91,7 +91,18 @@ jobs:
           fi
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev \
             libstdc++-12-dev libglu1-mesa liblzma-dev libx11-dev libxi-dev \
-            libunwind-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+            libunwind-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            dpkg-dev desktop-file-utils file
+      - name: Prepare Windows installer compiler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc) -or (Get-Item $iscc).VersionInfo.FileVersionRaw -lt [version]'6.3.0') {
+            choco upgrade innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot install Inno Setup.' }
+          }
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler missing: $iscc" }
       - name: Set dependency cache location
         run: printf 'PUB_CACHE=%s/transient-pub-cache\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
@@ -147,7 +158,7 @@ jobs:
           flutter build ${{ matrix.platform }} --release --no-pub --tree-shake-icons \
             --split-debug-info=build/symbols/${{ matrix.platform }} \
             --dart-define=USE_LOCAL_API=false
-      - name: Package complete application bundle
+      - name: Package portable application and installers
         run: python tool/ci/package_desktop.py ${{ matrix.platform }} --arch ${{ matrix.arch }}
       - uses: actions/upload-artifact@v4
         name: Upload application packages

@@ -80,11 +80,7 @@ try {
         Invoke-Checked $dart @('run', 'build_runner', 'build', '--delete-conflicting-outputs', '--build-filter=lib/models/**')
         Invoke-Checked $flutter @('build', 'windows', '--release', '--no-pub', '--tree-shake-icons',
             '--split-debug-info=build/symbols/windows', '--dart-define=USE_LOCAL_API=false')
-        $releaseDir = Join-Path $projectDir 'build/windows/x64/runner/Release'
-        $zipPath = Join-Path $projectDir 'build/windows/Transient-Music-windows-x64.zip'
-        Compress-Archive -Path (Join-Path $releaseDir '*') -DestinationPath $zipPath -Force
-        Write-Host "Release: $releaseDir"
-        Write-Host "ZIP: $zipPath"
+        & (Join-Path $PSScriptRoot 'package_windows.ps1') -Arch x64
     }
 } finally {
     Pop-Location

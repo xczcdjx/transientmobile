@@ -7,6 +7,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     CI=true \
     GIT_LFS_SKIP_SMUDGE=1 \
     PUB_CACHE=/cache/pub \
+    TRANSIENT_PACKAGING_CACHE=/cache/packaging \
     XDG_CONFIG_HOME=/cache/flutter-config \
     PATH=/cache/flutter/bin:${PATH}
 
@@ -17,6 +18,7 @@ RUN sed -i "s|http://archive.ubuntu.com/ubuntu|${APT_MIRROR}|g; s|http://securit
       clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev \
       libglu1-mesa liblzma-dev libx11-dev libxi-dev libunwind-dev \
       libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+      dpkg-dev desktop-file-utils file \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace

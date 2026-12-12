@@ -33,7 +33,9 @@ flutter build linux --release --no-pub --tree-shake-icons \
 python3 tool/ci/package_desktop.py linux --arch x64
 
 # Publish files only after a successful build; leave previous output on failure.
-cp build/dist/Transient-Music-linux-x64.tar.gz /output/
+cp build/dist/Transient-Music-linux-x64.tar.gz \
+  build/dist/Transient-Music-linux-x64.deb \
+  build/dist/Transient-Music-linux-x64.AppImage /output/
 tar -czf /output/Transient-Music-linux-x64-symbols.tar.gz -C build/symbols/linux .
-printf '\nLinux package: build/docker/linux/Transient-Music-linux-x64.tar.gz\n'
+printf '\nLinux packages: build/docker/linux/Transient-Music-linux-x64.{tar.gz,deb,AppImage}\n'
 printf 'Debug symbols: build/docker/linux/Transient-Music-linux-x64-symbols.tar.gz\n'
