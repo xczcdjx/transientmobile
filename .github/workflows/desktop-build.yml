@@ -121,7 +121,7 @@ jobs:
       - name: Prepare desktop toolchain
         run: |
           flutter --version
-          flutter config --no-analytics --enable-${{ matrix.platform }}-desktop
+          flutter config --no-analytics --no-enable-ohos --enable-${{ matrix.platform }}-desktop
           flutter precache --${{ matrix.platform }}
       - name: Resolve Dart dependencies with retries
         timeout-minutes: 15
