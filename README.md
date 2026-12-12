@@ -79,3 +79,24 @@ macOS 产物未配置 Developer ID 签名或 Apple 公证；Windows ZIP 是便�
 更新 SDK 时修改 `tool/ci/desktop_build.json` 中的提交号；更新共享包时修改
 `pubspec.yaml` 中的三个 Git ref，再运行 `./flutterw pub get` 更新锁文件。
 若共享包仓库以后改为私有，需要另行配置有权读取该仓库的凭据。
+
+## Windows 本机快速打包
+
+1. 安装 Git for Windows。
+2. 安装 Visual Studio 2022，勾选 **使用 C++ 的桌面开发**（含推荐的 Windows SDK 和 CMake 工具）。不是 VS Code。
+3. 在 Windows 设置中开启开发者模式，使 Flutter 能创建插件符号链接；然后重新打开 PowerShell。
+4. 克隆 `dev` 分支，在项目根目录执行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tool\build_windows.ps1
+```
+
+脚本自动准备固定版本的鸿蒙 Flutter、下载依赖、生成实体、构建 release 并生成完整目录 ZIP。
+SDK 与 Pub 缓存放在项目的 `.toolchains/`，后续会复用；无需 Python，也无需手动添加系统 PATH。
+GitCode HTTPS/LFS 设置和镜像地址仅对本次脚本调用生效，结束后恢复原环境变量。
+产物位于 `build/windows/x64/runner/Release/` 和 `build/windows/Transient-Music-windows-x64.zip`。
+
+只准备环境并查看诊断：在命令末尾加 `-SetupOnly`。
+桌面构建关闭鸿蒙平台工具检查，因此无需安装 DevEco/Harmony SDK。
+Flutter 的平台开关会保留在 Windows 当前用户配置中；以后需要在这台 Windows 机器构建鸿蒙时，
+用同一 SDK 执行 `flutter config --enable-ohos`，并配置相应 SDK。

@@ -50,3 +50,6 @@ lib/**/*.g.dart
 /ohos/har/*.api20-original
 
 /ohos/har/*.api20-tmp
+
+# Managed Windows build SDK and dependency cache
+/.toolchains/
