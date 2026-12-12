@@ -134,7 +134,9 @@ exec "$app/transientmobile" "$@"
     runtime = download(
         f"https://github.com/AppImage/type2-runtime/releases/download/{RUNTIME_VERSION}/runtime-{app_arch}",
         cache / f"runtime-{RUNTIME_VERSION}-{app_arch}", runtime_hash)
-    subprocess.run([str(tool.resolve()), "--appimage-extract-and-run", "--no-appstream", "--comp", "xz",
+    # The pinned appimagetool 1.9.1 bundles a zstd-only mksquashfs. Its matching
+    # type2 runtime supports zstd; xz remains valid for dpkg-deb above only.
+    subprocess.run([str(tool.resolve()), "--appimage-extract-and-run", "--no-appstream", "--comp", "zstd",
                     "--runtime-file", str(runtime.resolve()), str(staging), str(output / f"{name}.AppImage")],
                    check=True, env={**os.environ, "ARCH": app_arch, "VERSION": version})
     (output / f"{name}.AppImage").chmod(0o755)
