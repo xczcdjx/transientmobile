@@ -5,7 +5,9 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import struct
 import subprocess
+import tempfile
 import time
 import urllib.request
 
@@ -82,13 +84,51 @@ def prepare_layout(root, bundle, staging):
     subprocess.run(["desktop-file-validate", str(desktop)], check=True)
 
 
+def appimage_offset(path):
+    """Locate the type-2 payload without executing the foreign AppImage runtime."""
+    with path.open("rb") as source:
+        header = source.read(64)
+        if (len(header) != 64 or header[:6] != b"\x7fELF\x02\x01" or
+                header[8:11] != b"AI\x02"):
+            raise ValueError(f"Expected a 64-bit little-endian type-2 AppImage: {path}")
+        section_offset = struct.unpack_from("<Q", header, 40)[0]
+        section_size, section_count = struct.unpack_from("<HH", header, 58)
+        offset = section_offset + section_size * section_count
+        if not section_count or section_size < 64 or offset < 64:
+            raise ValueError(f"Invalid ELF section table in {path}")
+        source.seek(offset)
+        superblock = source.read(96)
+        if (len(superblock) != 96 or superblock[:4] != b"hsqs" or
+                struct.unpack_from("<HH", superblock, 28) != (4, 0)):
+            raise ValueError(f"SquashFS payload missing at ELF offset {offset}: {path}")
+        return offset
+
+
+def run_appimagetool(tool, runtime, staging, destination, env):
+    # AppImages put AI\x02 in ELF padding bytes used by some binfmt/QEMU rules.
+    # The outer runtime may fail with ENOEXEC in an amd64 container on an ARM
+    # host even though ordinary amd64 executables work. Extract with a regular
+    # distro tool, then use AppRun to select the bundled mksquashfs via PATH.
+    offset = appimage_offset(tool)
+    with tempfile.TemporaryDirectory(prefix="appimagetool-", dir=tool.parent) as temporary:
+        extracted = Path(temporary) / "AppDir"
+        subprocess.run(["unsquashfs", "-no-progress", "-o", str(offset),
+                        "-d", str(extracted), str(tool.resolve())], check=True)
+        launcher = extracted / "AppRun"
+        if not launcher.is_file():
+            raise RuntimeError(f"AppRun missing from extracted tool: {tool}")
+        subprocess.run([str(launcher), "--no-appstream", "--comp", "zstd",
+                        "--runtime-file", str(runtime.resolve()), str(staging), str(destination)],
+                       check=True, env=env)
+
+
 def package_linux(root, bundle, output, arch):
     app_arch, deb_arch, tool_hash, runtime_hash = TOOLS[arch]
     if platform.system() != "Linux" or platform.machine() != app_arch:
         raise SystemExit(f"Linux {arch} packaging must run on a Linux {app_arch} host (or matching Docker container).")
-    for command in ("dpkg-deb", "desktop-file-validate", "file"):
+    for command in ("dpkg-deb", "desktop-file-validate", "file", "unsquashfs"):
         if not shutil.which(command):
-            raise SystemExit(f"Missing {command}; install dpkg-dev, desktop-file-utils and file.")
+            raise SystemExit(f"Missing {command}; install dpkg-dev, desktop-file-utils, file and squashfs-tools.")
     version = re.search(r'^version:\s*[\'"]?(\d+\.\d+\.\d+(?:[-+][\w.+-]+)?)',
                         (root / "pubspec.yaml").read_text(), re.MULTILINE)
     if not version:
@@ -114,8 +154,8 @@ Description: Transient Music player
     subprocess.run(["dpkg-deb", "--build", "--root-owner-group", "-Zxz", "-z9",
                     str(staging), str(output / f"{name}.deb")], check=True)
 
-    # Convert the same layout to an AppDir. No FUSE or privileged container is
-    # needed for building: appimagetool extracts itself before execution.
+    # Convert the same layout to an AppDir. The tool is extracted separately,
+    # so neither FUSE nor a privileged container is needed for building.
     shutil.rmtree(staging / "DEBIAN")
     (staging / "transient-music.desktop").symlink_to("usr/share/applications/transient-music.desktop")
     (staging / "transient-music.png").symlink_to("usr/share/icons/hicolor/1024x1024/apps/transient-music.png")
@@ -134,9 +174,7 @@ exec "$app/transientmobile" "$@"
     runtime = download(
         f"https://github.com/AppImage/type2-runtime/releases/download/{RUNTIME_VERSION}/runtime-{app_arch}",
         cache / f"runtime-{RUNTIME_VERSION}-{app_arch}", runtime_hash)
-    # The pinned appimagetool 1.9.1 bundles a zstd-only mksquashfs. Its matching
-    # type2 runtime supports zstd; xz remains valid for dpkg-deb above only.
-    subprocess.run([str(tool.resolve()), "--appimage-extract-and-run", "--no-appstream", "--comp", "zstd",
-                    "--runtime-file", str(runtime.resolve()), str(staging), str(output / f"{name}.AppImage")],
-                   check=True, env={**os.environ, "ARCH": app_arch, "VERSION": version})
+    # appimagetool 1.9.1 bundles a zstd-only mksquashfs; dpkg-deb still uses xz.
+    run_appimagetool(tool, runtime, staging, output / f"{name}.AppImage",
+                    {**os.environ, "ARCH": app_arch, "VERSION": version})
     (output / f"{name}.AppImage").chmod(0o755)

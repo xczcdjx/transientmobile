@@ -162,9 +162,11 @@ SDK 和 Pub 缓存保存在 Docker 命名卷，后续运行会复用。
 - `build/docker/linux/Transient-Music-linux-x64-symbols.tar.gz`：调试符号，单独保存。
 
 本机 Linux 原生构建后，也可以运行 `python3 tool/ci/package_desktop.py linux --arch x64`，
-输出位于 `build/dist/`；需要安装 `dpkg-dev desktop-file-utils file`。
+输出位于 `build/dist/`；需要安装 `dpkg-dev desktop-file-utils file squashfs-tools`。
 打包会下载固定版本并校验 SHA256 的 appimagetool 和 AppImage runtime，
-构建过程无需 FUSE 或特权容器。Compose 将工具缓存在同一命名卷中。
+通过 `unsquashfs` 解包工具后执行内部 AppRun，避免 Apple Silicon 上跨架构容器直接运行
+AppImage 时的 `Exec format error`；构建过程无需 FUSE 或特权容器。
+Compose 将工具缓存在同一命名卷中。
 
 安装和运行示例：
 

@@ -12,6 +12,7 @@ rsync -a --delete \
   /source/ /workspace/
 cd /workspace
 mkdir -p /output
+python3 -m unittest discover -s tool/ci/tests -v
 
 python3 tool/ci/setup_flutter.py --sdk-dir /cache/flutter
 bash tool/ci/prepare_desktop.sh linux
