@@ -27,7 +27,7 @@ for attempt in 1 2 3; do
 done
 
 dart run build_runner build --delete-conflicting-outputs --build-filter='lib/models/**'
-flutter test --no-pub test/desktop_window_frame_test.dart
+flutter test --no-pub test/desktop_window_frame_test.dart test/frosted_surface_test.dart
 flutter test --no-pub test/audio_backend_test.dart test/just_audio_prepare_test.dart test/just_audio_cache_test.dart
 flutter build linux --release --no-pub --tree-shake-icons \
   --split-debug-info=build/symbols/linux --dart-define=USE_LOCAL_API=false

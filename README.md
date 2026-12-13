@@ -184,6 +184,10 @@ Actions 和 Compose 的 Ubuntu 22.04 环境会安装 `libmpv1`，`.deb` 声明 `
 不打包整套系统图形/音频库，目标系统也需安装这些运行库。
 若运行 AppImage 的环境无法挂载 FUSE，可加 `--appimage-extract-and-run` 参数。
 
+Linux 宽屏侧栏和播放条使用半透明面板，避免这两处 `BackdropFilter` 在部分 Linux/Mesa
+渲染环境中引发整窗闪黑。面板内控件有独立重绘边界；其他平台仍保留原有背景模糊。
+这是针对界面闪烁的兼容处理，实际 GPU/桌面环境仍需用新构建验证。
+
 Apple Silicon Mac 上也可执行；这里固定为 `linux/amd64`，通过模拟构建 x64 应用，
 速度会比原生 Linux x64 慢。该服务用于构建，不运行桌面 GUI，也不生成 Windows/macOS 安装包。
 源码更新后直接再次运行同一命令即可。修改原生依赖或 Dockerfile 后，`--build` 会重建镜像。

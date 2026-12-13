@@ -151,7 +151,7 @@ jobs:
       - name: Generate Freezed and JSON models
         run: dart run build_runner build --delete-conflicting-outputs --build-filter='lib/models/**'
       - name: Verify desktop window controls
-        run: flutter test --no-pub test/desktop_window_frame_test.dart
+        run: flutter test --no-pub test/desktop_window_frame_test.dart test/frosted_surface_test.dart
       - name: Verify audio loading and cache finalization
         run: flutter test --no-pub test/audio_backend_test.dart test/just_audio_prepare_test.dart test/just_audio_cache_test.dart
       - id: build
