@@ -14,7 +14,7 @@ class DesktopWindowFrame extends StatefulWidget {
 
 class _DesktopWindowFrameState extends State<DesktopWindowFrame>
     with WindowListener {
-  static const _dragHeight = 32.0;
+  static const _dragHeight = 15.0;
   bool _fullScreen = false;
 
   @override

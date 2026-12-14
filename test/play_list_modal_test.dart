@@ -1,13 +1,74 @@
+import 'package:transientmobile/components/music/playing_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transientmobile/service/play_list_controller.dart';
+import 'package:transientmobile/music/playMainList.dart';
+import 'package:transientmobile/music/queue_playback_indicators.dart';
 import 'package:transientmobile/service/mus_player_controller.dart';
 import 'package:transientmobile/store/index.dart';
 import 'package:transientmobile/utils/AudioHandler.dart';
 import 'audio_handler_test.dart' show TestPlayer, track;
 
 void main() {
+  testWidgets('current row follows position, pause, duration and track changes',
+      (tester) async {
+    final player = TestPlayer();
+    final handler = AudioPlayerHandlerImpl(player: player);
+    final slice = MusPlaySlice(handler);
+    await slice.setQueue([track('a')]);
+    slice.insertAt(1, track('b'));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [musPlayProvider.overrideWith((ref) => slice)],
+      child: const MaterialApp(home: Scaffold(body: PlayMainList())),
+    ));
+    await tester.pump();
+    expect(find.byType(PlayingBars), findsOneWidget);
+    expect(find.byType(QueueProgress), findsOneWidget);
+    double progress() => tester
+        .widget<FractionallySizedBox>(find.descendant(
+          of: find.byType(QueueProgress),
+          matching: find.byType(FractionallySizedBox),
+        ))
+        .widthFactor!;
+    Future<void> tick() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    player.positions.add(const Duration(seconds: 5));
+    await tick();
+    expect(progress(), .5);
+    player.durations.add(const Duration(seconds: 20));
+    await tick();
+    expect(progress(), .25);
+    await tester.tap(find.text('Title a'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayingBars), findsNothing);
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    expect(progress(), .25);
+    await handler.seek(const Duration(seconds: 16));
+    await tick();
+    expect(progress(), .8);
+    await tester.tap(find.text('Title a'));
+    await tick();
+    expect(player.resumes, 1);
+    expect(player.urls, hasLength(1));
+    expect(progress(), .8);
+    await tester.tap(find.text('Title b'));
+    await tick();
+    expect(find.byType(PlayingBars), findsOneWidget);
+    expect(
+        tester.widget<QueueProgress>(find.byType(QueueProgress)).item.id, 'b');
+    expect(progress(), 0);
+    await tester.tap(find.text('Title b'));
+    await tester.pumpAndSettle();
+    expect(slice.state.isPlaying, isFalse);
+    expect(player.urls, hasLength(2));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(handler.dispose);
+  });
+
   testWidgets('back closes queue before underlying player overlay',
       (tester) async {
     late BuildContext pageContext;
@@ -68,7 +129,7 @@ void main() {
       (tester) async {
     final handler = AudioPlayerHandlerImpl(player: TestPlayer());
     final slice = MusPlaySlice(handler);
-    await tester.runAsync(() => slice.setQueue([track('a')], autoPlay: false));
+    await slice.setQueue([track('a')], autoPlay: false);
     await tester.pumpWidget(ProviderScope(
         overrides: [musPlayProvider.overrideWith((ref) => slice)],
         child: MaterialApp(
@@ -100,10 +161,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('播放列表为空'), findsOneWidget);
     expect(find.text('0 首歌曲'), findsOneWidget);
-    await tester.runAsync(() => slice.setQueue([track('a'), track('b')]));
-    await tester.pumpAndSettle();
+    await slice.setQueue([track('a'), track('b')]);
+    // The playing indicator continuously animates while the queue is open.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('全部清除'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('确认清空'));
     await tester
         .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));

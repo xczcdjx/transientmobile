@@ -1,8 +1,11 @@
+import 'package:transientmobile/components/music/playing_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../service/play_list_controller.dart';
 import '../store/index.dart';
 import '../utils/NetImage.dart';
+import 'queue_playback_indicators.dart';
+
 // 播放列表
 class PlayMainList extends ConsumerStatefulWidget {
   const PlayMainList({super.key});
@@ -56,10 +59,10 @@ class _PlayMainListState extends ConsumerState<PlayMainList> {
                     style: TextStyle(
                         color: colors.onSurfaceVariant, fontSize: 13)),
               ])),
-          IconButton.filledTonal(
+          const IconButton.filledTonal(
               tooltip: '关闭播放列表',
               onPressed: GlobalBottomSheet.hide,
-              icon: const Icon(Icons.close_rounded)),
+              icon: Icon(Icons.close_rounded)),
         ]),
       ),
       Padding(
@@ -107,76 +110,81 @@ class _PlayMainListState extends ConsumerState<PlayMainList> {
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Material(
                         color: current
-                            ? colors.primary.withValues(alpha: 0.1)
+                            ? colors.primary.withValues(alpha: 0.08)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(18),
                         clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => actions.playAt(index),
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 10, right: 4),
-                            child: Row(children: [
-                              ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: SizedBox(
-                                      width: 48,
-                                      height: 48,
-                                      child: item.artUri == null
-                                          ? ColoredBox(
-                                              color: colors
-                                                  .surfaceContainerHighest,
-                                              child: Icon(Icons.music_note,
-                                                  color:
-                                                      colors.onSurfaceVariant))
-                                          : NetImage(
-                                              url: item.artUri.toString(),
-                                              cache: true,
-                                              width: 48,
-                                              height: 48))),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                  child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                    Text(item.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                            color: current
-                                                ? colors.primary
-                                                : colors.onSurface,
-                                            fontWeight: current
-                                                ? FontWeight.w600
-                                                : FontWeight.w500)),
-                                    const SizedBox(height: 4),
-                                    Text(item.artist ?? '',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                            color: colors.onSurfaceVariant,
-                                            fontSize: 12)),
-                                  ])),
-                              if (current)
-                                Padding(
-                                    padding: const EdgeInsets.only(left: 8),
-                                    child: Icon(
-                                        queue.isPlaying
-                                            ? Icons.equalizer_rounded
-                                            : Icons.pause_rounded,
-                                        color: colors.primary,
+                        child: Stack(fit: StackFit.expand, children: [
+                          if (current)
+                            QueueProgress(handler: actions.handler, item: item),
+                          InkWell(
+                            onTap: current
+                                ? actions.playToggle
+                                : () => actions.playAt(index),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.only(left: 10, right: 4),
+                              child: Row(children: [
+                                ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: SizedBox(
+                                        width: 48,
+                                        height: 48,
+                                        child: item.artUri == null
+                                            ? ColoredBox(
+                                                color: colors
+                                                    .surfaceContainerHighest,
+                                                child: Icon(Icons.music_note,
+                                                    color: colors
+                                                        .onSurfaceVariant))
+                                            : NetImage(
+                                                url: item.artUri.toString(),
+                                                cache: true,
+                                                width: 48,
+                                                height: 48))),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                    child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                      Text(item.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              color: current
+                                                  ? colors.primary
+                                                  : colors.onSurface,
+                                              fontWeight: current
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w500)),
+                                      const SizedBox(height: 4),
+                                      Text(item.artist ?? '',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              color: colors.onSurfaceVariant,
+                                              fontSize: 12)),
+                                    ])),
+                                if (current)
+                                  Padding(
+                                      padding: const EdgeInsets.only(left: 8),
+                                      child: queue.isPlaying
+                                          ? const PlayingBars()
+                                          : Icon(Icons.pause_rounded,
+                                              color: colors.primary, size: 20)),
+                                IconButton(
+                                    tooltip: '移除 ${item.title}',
+                                    onPressed: () => actions.removeAt(index),
+                                    icon: Icon(Icons.close_rounded,
+                                        color: colors.onSurfaceVariant,
                                         size: 20)),
-                              IconButton(
-                                  tooltip: '移除 ${item.title}',
-                                  onPressed: () => actions.removeAt(index),
-                                  icon: Icon(Icons.close_rounded,
-                                      color: colors.onSurfaceVariant,
-                                      size: 20)),
-                            ]),
+                              ]),
+                            ),
                           ),
-                        ),
+                        ]),
                       ),
                     );
                   },

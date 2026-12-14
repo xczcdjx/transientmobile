@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:transientmobile/styles/theme.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'package:transientmobile/components/music/playing_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,9 +91,18 @@ void main() {
     await tester.tap(find.text('详情歌曲'));
     await tester
         .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(PlayingBars), findsOneWidget);
     expect(container.read(musPlayProvider).curSong?.id, 'detail-song');
     expect(container.read(musPlayProvider).isPlaying, isTrue);
+    await tester.tap(find.byType(PlayingBars));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('播放 / 暂停'), findsOneWidget);
+    await tester.tap(find.text('播放 / 暂停'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PlayingBars), findsNothing);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });

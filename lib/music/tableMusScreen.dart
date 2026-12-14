@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:transientmobile/components/music/playing_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lyric/lyric_ui/lyric_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,12 +53,19 @@ class TableMusScreen extends ConsumerWidget {
                           pad: EdgeInsets.zero,
                         ),
                         const SizedBox(height: 26),
-                        Text(playback.isPlaying ? '●  正在播放' : '●  暂停播放',
-                            style: TextStyle(
-                                fontSize: 12,
-                                letterSpacing: 2,
-                                color:
-                                    colors.onSurface.withValues(alpha: 0.7))),
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          playback.isPlaying
+                              ? const PlayingBars()
+                              : Icon(Icons.pause_rounded,
+                                  size: 20, color: colors.onSurfaceVariant),
+                          const SizedBox(width: 6),
+                          Text(playback.isPlaying ? '正在播放' : '暂停播放',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  letterSpacing: 2,
+                                  color:
+                                      colors.onSurface.withValues(alpha: 0.7))),
+                        ]),
                         const SizedBox(height: 8),
                         Text('让旋律慢下来，让心情自由流动',
                             style: TextStyle(

@@ -1,3 +1,4 @@
+import 'package:transientmobile/components/music/playing_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/search_result.dart';
@@ -108,7 +109,7 @@ class SearchSongTile extends ConsumerWidget {
       trailing: PopupMenuButton<String>(
         tooltip: '歌曲操作',
         onSelected: (action) => _act(context, ref, action),
-        icon: Icon(playing ? Icons.graphic_eq : Icons.more_horiz),
+        icon: playing ? const PlayingBars() : const Icon(Icons.more_horiz),
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'play', child: Text('播放 / 暂停')),
           PopupMenuItem(value: 'next', child: Text('下一首播放')),

@@ -1,3 +1,4 @@
+import 'package:transientmobile/components/music/playing_bars.dart';
 import 'package:flutter/material.dart';
 
 import 'package:audio_service/audio_service.dart';
@@ -211,9 +212,16 @@ class _LibrarySong extends ConsumerWidget {
         IconTheme(
           data: IconThemeData(
               size: 20, color: colors.onSurfaceVariant.withValues(alpha: .8)),
-          child: const Row(children: [
-            SizedBox(width: 36, child: Icon(Icons.favorite_border_rounded)),
-            SizedBox(width: 36, child: Icon(Icons.more_horiz_rounded)),
+          child: Row(children: [
+            const SizedBox(
+                width: 36, child: Icon(Icons.favorite_border_rounded)),
+            SizedBox(
+                width: 36,
+                child: Center(
+                  child: playing
+                      ? const PlayingBars()
+                      : const Icon(Icons.more_horiz_rounded),
+                )),
           ]),
         ),
       ]),

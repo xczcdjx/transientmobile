@@ -1,4 +1,5 @@
 import 'package:audio_service/audio_service.dart';
+import 'package:transientmobile/components/music/playing_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:transientmobile/extensions/customColors.dart';
@@ -139,7 +140,11 @@ class _LastUploadPageState extends ConsumerState<LastUploadPage> {
                   children: [
                     IconButton(
                         onPressed: () {}, icon: Icon(Icons.favorite_border)),
-                    IconButton(onPressed: () {}, icon: Icon(Icons.more_vert)),
+                    IconButton(
+                        onPressed: () {},
+                        icon: isPlaying
+                            ? const PlayingBars()
+                            : const Icon(Icons.more_vert)),
                   ],
                 ),
               );
