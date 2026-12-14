@@ -18,14 +18,16 @@ import 'steerLyricWidget.dart';
 import 'song_info.dart';
 
 class MusScreen extends ConsumerWidget {
-  const MusScreen({super.key, required this.onImageTap, this.onFavorite});
+  const MusScreen({super.key, required this.onImageTap});
   final VoidCallback onImageTap;
-  final ValueChanged<MediaItem>? onFavorite;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final song = ref.watch(musPlayProvider.select((s) => s.curSong));
-    final handler = ref.watch(musPlayProvider.notifier).handler;
+    final actions = ref.watch(musPlayProvider.notifier);
+    final handler = actions.handler;
+    final liked = ref.watch(
+        musPlayProvider.select((s) => s.favoriteIds.contains(s.curSong?.id)));
     final colors = Theme.of(context).colorScheme;
     return SafeArea(
       child: Center(
@@ -82,13 +84,17 @@ class MusScreen extends ConsumerWidget {
                             GlassButton(
                                 width: 44,
                                 height: 44,
-                                icon: const Icon(Icons.favorite_border_rounded),
+                                icon: Icon(liked
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded),
                                 iconSize: 22,
-                                label: '我喜欢',
-                                iconColor: colors.onSurface,
+                                label: liked ? '取消喜欢' : '我喜欢',
+                                iconColor: liked
+                                    ? Colors.pinkAccent
+                                    : colors.onSurface,
                                 quality: AppGlass.quality,
-                                enabled: onFavorite != null,
-                                onTap: () => onFavorite?.call(song)),
+                                enabled: actions.onFavorite != null,
+                                onTap: () => actions.toggleFavorite(song.id)),
                             const SizedBox(width: 8),
                             GlassButton(
                                 width: 44,
@@ -114,9 +120,7 @@ class MusScreen extends ConsumerWidget {
                                 child: const QualitySelector()))),
                     const SizedBox(height: 8),
                     ComControlBtn(handler,
-                        openSetting: (){
-
-                        },
+                        openSetting: () {},
                         openPlayList: () =>
                             GlobalBottomSheet.show(context: context)),
                   ])));

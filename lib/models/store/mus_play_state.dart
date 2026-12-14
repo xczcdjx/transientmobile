@@ -20,6 +20,7 @@ class MusPlayState {
   List<String> randomIdList;
   PlayerState playState;
   bool isPlaying;
+  final Set<String> favoriteIds;
   final PlayMode mode;
   bool get isShuffling => mode == PlayMode.random;
   AudioServiceRepeatMode get repeatMode => mode == PlayMode.single
@@ -40,6 +41,7 @@ class MusPlayState {
     this.playState = PlayerState.disposed,
     this.isPlaying = false,
     this.mode = PlayMode.sequence,
+    this.favoriteIds = const {},
   });
 
   MusPlayState copyWith({
@@ -49,6 +51,7 @@ class MusPlayState {
     PlayerState? playState,
     bool? isPlaying,
     PlayMode? mode,
+    Set<String>? favoriteIds,
   }) {
     return MusPlayState(
       curIndex: curIndex ?? this.curIndex,
@@ -57,6 +60,7 @@ class MusPlayState {
       playState: playState ?? this.playState,
       isPlaying: isPlaying ?? this.isPlaying,
       mode: mode ?? this.mode,
+      favoriteIds: favoriteIds ?? this.favoriteIds,
     );
   }
 }

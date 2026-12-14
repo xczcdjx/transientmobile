@@ -18,7 +18,11 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
 
   Future<void> savePlayback() => PlaybackStorage.save(state, _savedPosition);
 
-  MusPlaySlice(this.handler) : super(MusPlayState()) {
+  // 由收藏服务返回操作后的真实状态，前台与系统播控共用。
+  final Future<bool> Function(MediaItem song)? onFavorite;
+  final _pendingFavorites = <String>{};
+
+  MusPlaySlice(this.handler, {this.onFavorite}) : super(MusPlayState()) {
     final (savedState, position) = PlaybackStorage.read();
     state = savedState;
     handler.publishMode(state.repeatMode, state.isShuffling);
@@ -58,6 +62,9 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
         await next();
       }
     };
+    handler.onCycleMode = cycleMode;
+    handler.onToggleFavorite = toggleFavorite;
+    handler.isFavorite = (id) => state.favoriteIds.contains(id);
     handler.onSkipTo = (forward) => forward ? next() : previous();
     handler.onRepeatMode = (mode) async => setMode(
         mode == AudioServiceRepeatMode.one
@@ -230,6 +237,41 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
     await _playCurrent();
   }
 
+  void setFavoriteIds(Iterable<String> ids) {
+    final id = state.curSong?.id;
+    final wasFavorite = state.favoriteIds.contains(id);
+    state = state.copyWith(favoriteIds: Set.unmodifiable(ids));
+    if (wasFavorite != state.favoriteIds.contains(id)) {
+      handler.refreshFavorite();
+    }
+  }
+
+  Future<void> toggleFavorite(String id) async {
+    final song = state.curSong;
+    final toggle = onFavorite;
+    if (song == null ||
+        song.id != id ||
+        toggle == null ||
+        !_pendingFavorites.add(id)) {
+      return;
+    }
+    try {
+      final liked = await toggle(song);
+      if (!mounted) return;
+      final ids = {...state.favoriteIds};
+      if (liked) {
+        ids.add(id);
+      } else {
+        ids.remove(id);
+      }
+      setFavoriteIds(ids);
+    } catch (error, stack) {
+      AppLog.warning('切换歌曲收藏失败', error, stack);
+    } finally {
+      _pendingFavorites.remove(id);
+    }
+  }
+
   void cycleMode() => setMode(state.mode.next);
 
   void setMode(PlayMode mode) {
@@ -281,6 +323,9 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
     _pbSub?.cancel();
     handler.onCompleted = null;
     handler.onSkipTo = null;
+    handler.onCycleMode = null;
+    handler.onToggleFavorite = null;
+    handler.isFavorite = null;
     handler.onRepeatMode = null;
     handler.onShuffleMode = null;
     super.dispose();

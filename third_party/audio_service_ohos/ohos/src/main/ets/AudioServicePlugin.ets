@@ -182,8 +182,11 @@ class AudioServiceHandle implements MethodCallHandler, ServiceListener {
       case 'setSpeed':
         this.onSeekTo(sessionParameter.params as number)
         break
-      case 'setLoopMode':
-        this.onSetRepeatMode(sessionParameter.params as number)
+      case 'cycleMode':
+        this.onPlayerAction('cycleMode')
+        break
+      case 'toggleFavorite':
+        this.onPlayerAction('toggleFavorite', sessionParameter.params as string)
         break
     }
   }
@@ -222,15 +225,15 @@ class AudioServiceHandle implements MethodCallHandler, ServiceListener {
     this.invokeMethod('seek', map)
   }
 
-  onSetRepeatMode(repeatMode: number) {
-    let map: Map<String, Any> = new Map();
-    if (repeatMode == 3) {
-      map.set('shuffleMode', 0)
-      this.invokeMethod('setShuffleMode', map)
-    } else {
-      map.set('repeatMode', repeatMode)
-      this.invokeMethod('setRepeatMode', map)
+  onPlayerAction(name: string, assetId?: string) {
+    const args: Map<string, Any> = new Map()
+    args.set('name', name)
+    if (assetId !== undefined) {
+      const extras: Map<string, string> = new Map()
+      extras.set('assetId', assetId)
+      args.set('extras', extras)
     }
+    this.invokeMethod('customAction', args)
   }
 
   onSetPlaybackSpeed(speed: number) {

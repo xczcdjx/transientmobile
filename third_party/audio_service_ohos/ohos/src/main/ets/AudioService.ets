@@ -32,6 +32,7 @@ export default class AudioService {
   private avMetadata: avSession.AVMetadata = {
     assetId: '0'
   }
+  private isFavorite: boolean = false
   private isStartContinuousTask = false
   private wantsContinuousTask = false
   private continuousTaskQueue: Promise<void> = Promise.resolve()
@@ -95,7 +96,10 @@ export default class AudioService {
 
   async setMediaItem(mediaItem: Map<string, Any>) {
     try {
-      let extrasMap: Map<string, string> = mediaItem.get('extras');
+      let extrasMap: Map<string, Any> = mediaItem.get('extras');
+      const favorite = extrasMap?.get('isFavorite') === true;
+      const favoriteChanged = favorite !== this.isFavorite || this.avMetadata.assetId !== mediaItem.get('id');
+      this.isFavorite = favorite;
       if (extrasMap != null) {
         if (extrasMap.has('mediaType')) {
           this.mediaType = extrasMap.get('mediaType') as avSession.AVSessionType
@@ -128,6 +132,9 @@ export default class AudioService {
       Log.e(TAG, "AudioService setMediaItem " + JSON.stringify(this.avMetadata));
       if (this.session != null) {
         await this.session.setAVMetadata(this.avMetadata)
+        if (favoriteChanged && this.avMetadata.assetId === id) {
+          await this.session.setAVPlaybackState({ isFavorite: this.isFavorite })
+        }
         await this.session.activate()
       }
     } catch (e) {
@@ -163,7 +170,12 @@ export default class AudioService {
         }
       }
 
-      aVPlaybackState.loopMode = mediaItem.get('repeatMode')
+      // audio_service sends shuffle separately from repeat.
+      aVPlaybackState.loopMode = mediaItem.get('shuffleMode') === 1
+        ? avSession.LoopMode.LOOP_MODE_SHUFFLE
+        : (mediaItem.get('repeatMode') === 1
+          ? avSession.LoopMode.LOOP_MODE_SINGLE : avSession.LoopMode.LOOP_MODE_LIST)
+      aVPlaybackState.isFavorite = this.isFavorite
       if (mediaItem.has('speed')) {
         let speed: number = mediaItem.get('speed')
         aVPlaybackState.speed = speed
@@ -386,7 +398,7 @@ export default class AudioService {
       try {
         if (this.sessionCallback) {
           this.sessionCallback({
-            type: 'setLoopMode', params: mode == 2 ? 0 : mode + 1
+            type: 'cycleMode'
           })
         }
       } catch (e) {
@@ -461,8 +473,7 @@ export interface ServiceListener {
   //
   // onSetRating(): void
 
-  //循环模式
-  onSetRepeatMode(repeatMode: number): void
+  onPlayerAction(name: string, assetId?: string): void
 
   //
   // onSetShuffleMode(): void

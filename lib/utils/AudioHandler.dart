@@ -57,6 +57,9 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
   String? Function()? resolveStaticDomain;
   Future<void> Function(PlayerState state)? onCompleted;
   Future<void> Function(bool isNext)? onSkipTo;
+  void Function()? onCycleMode;
+  Future<void> Function(String id)? onToggleFavorite;
+  bool Function(String id)? isFavorite;
   Future<void> Function(AudioServiceRepeatMode mode)? onRepeatMode;
   Future<void> Function(AudioServiceShuffleMode mode)? onShuffleMode;
 
@@ -386,7 +389,10 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
         : '${source.title} · $artist';
     // 新增歌手拼接
     mediaItem.add(
-      withArtworkHeaders(item.copyWith(title: title), domain: resolveStaticDomain?.call()),
+      withArtworkHeaders(item.copyWith(title: title, extras: {
+        ...?item.extras,
+        'isFavorite': isFavorite?.call(item.id) ?? false,
+      }), domain: resolveStaticDomain?.call()),
     );
   }
 
@@ -429,6 +435,29 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
     await onSkipTo?.call(true);
   }
 
+  void refreshFavorite() {
+    final item = mediaItem.value;
+    if (!_disposed && item != null) _publishMediaItem(item);
+  }
+
+  @override
+  Future<dynamic> customAction(String name, [Map<String, dynamic>? extras]) async {
+    if (_disposed) return null;
+    switch (name) {
+      case 'cycleMode':
+        onCycleMode?.call();
+        return null;
+      case 'toggleFavorite':
+        final id = extras?['assetId'];
+        if (id is String && id == _currentItem.value?.id) {
+          await onToggleFavorite?.call(id);
+        }
+        return null;
+      default:
+        return super.customAction(name, extras);
+    }
+  }
+
   void publishMode(AudioServiceRepeatMode repeat, bool shuffle) {
     playbackState.add(playbackState.value.copyWith(
       repeatMode: repeat,
@@ -456,6 +485,9 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
     _disposed = true;
     onCompleted = null;
     onSkipTo = null;
+    onCycleMode = null;
+    onToggleFavorite = null;
+    isFavorite = null;
     onRepeatMode = null;
     onShuffleMode = null;
     resolveCurrentItem = null;
