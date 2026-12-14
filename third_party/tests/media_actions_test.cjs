@@ -8,22 +8,33 @@ const avSession = {
   PlaybackState: { PLAYBACK_STATE_PAUSE: 2 },
   SkipIntervals: { SECONDS_10: 10 },
 };
+const logo = { kind: 'PixelMap' };
+const image = { createImageSource: () => ({ createPixelMapSync: () => logo, release() {} }) };
 function load(file, name) {
   const src = fs.readFileSync(path.join(__dirname, '../audio_service_ohos/ohos/src/main/ets', file + '.ets'), 'utf8')
     .replace(/^import[^;]*;/gm, '').replace(/export (default )?/g, '');
   const js = ts.transpile(src, { target: ts.ScriptTarget.ES2020 });
-  return new Function('Log', 'avSession', 'AudioProcessingState', js + ';return ' + name)(
-    { i() {}, w() {}, e(tag, msg) { if (msg.includes('catch')) throw Error(msg); } }, avSession, { completed: 5 });
+  return new Function('image', 'Log', 'avSession', 'AudioProcessingState', js + ';return ' + name)(
+    image, { i() {}, w() {}, e(tag, msg) { if (msg.includes('catch')) throw Error(msg); } }, avSession, { completed: 5 });
 }
 (async () => {
   const Service = load('AudioService', 'AudioService');
-  const service = new Service();
+  let reads = 0;
+  const service = new Service({ resourceManager: { getRawFileContentSync(asset) {
+    assert.equal(asset, 'flutter_assets/assets/images/logo.png');
+    reads++;
+    return fs.readFileSync(path.join(__dirname, '../../assets/images/logo.png'));
+  } } });
+  const cards = [];
   const handle = Object.create(load('AudioServicePlugin', 'AudioServiceHandle').prototype);
   const events = {}, calls = [], state = {};
   handle.handleMethodChannel = { invokeMethod: (name, args) => calls.push([name, args]) };
   service.session = {
     on: (key, cb) => events[key] = cb,
-    setAVMetadata: async () => {},
+    setAVMetadata: async data => {
+      if (data.mediaImage === 'https://example.com/broken') throw Error('invalid artwork');
+      cards.push(data);
+    },
     activate: async () => {},
     setAVPlaybackState: async data => Object.assign(state, data),
   };
@@ -43,5 +54,18 @@ function load(file, name) {
   }
   await service.setMediaItem(new Map([['id', '43']]));
   assert.equal(state.isFavorite, false);
-  console.log('PASS AVSession actions, mode mapping, favorite reset');
+  const cover = 'https://example.com/a.jpg';
+  await Promise.all([
+    service.setMediaItem(new Map([['id', 'a'], ['artUri', cover], ['artist', 'old lyric']])),
+    service.setMediaItem(new Map([['id', 'b'], ['artUri', ''], ['title', 'B'], ['artist', 'Singer · Album']])),
+  ]);
+  assert.equal(cards.at(-2).mediaImage, cover);
+  assert.equal(cards.at(-1).mediaImage, logo);
+  assert.equal(cards.at(-1).title, 'B');
+  assert.equal(cards.at(-1).artist, 'Singer · Album');
+  await service.setMediaItem(new Map([['id', 'c'], ['artUri', 'https://example.com/broken']]));
+  assert.equal(cards.at(-1).assetId, 'c');
+  assert.equal(cards.at(-1).mediaImage, logo);
+  assert.equal(reads, 1);
+  console.log('PASS AVSession actions, mode mapping, favorite reset, metadata and fallback cover');
 })();

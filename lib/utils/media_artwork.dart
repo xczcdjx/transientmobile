@@ -5,9 +5,9 @@ import 'media_url.dart';
 /// This audio_service version's copyWith drops artHeaders. Rebuild media items
 /// at the publishing boundary so every lyric/duration update retains headers.
 MediaItem withArtworkHeaders(MediaItem item, {String? domain}) {
-  final artwork = item.artUri == null
-      ? null
-      : Uri.tryParse(mergeStaticLink(item.artUri.toString(), domain));
+  final url = mergeStaticLink(item.artUri?.toString() ?? '', domain);
+  // An empty URI would otherwise trigger a cache lookup for a missing cover.
+  final artwork = url.trim().isEmpty ? null : Uri.tryParse(url);
   final defaults = imageRequestHeaders(artwork?.toString() ?? '');
   if (defaults == null && item.artHeaders == null && artwork == item.artUri)
     return item;

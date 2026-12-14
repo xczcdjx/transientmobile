@@ -9,6 +9,35 @@ import 'package:transientmobile/utils/AudioHandler.dart';
 import 'audio_handler_test.dart' show TestPlayer, track;
 
 void main() {
+  test('切换到无图无词歌曲时重置通知，忽略旧歌词并保留当前歌手和专辑', () async {
+    final player = TestPlayer();
+    final handler = AudioPlayerHandlerImpl(player: player);
+    addTearDown(handler.dispose);
+    await handler.playMediaItem(
+        track('a').copyWith(artUri: Uri.parse('https://example.com/a.jpg')));
+    handler.updateNotificationLyric('a', '上一首歌词');
+    await handler.playMediaItem(
+        track('b').copyWith(artUri: Uri.parse(''), album: '专辑 B'));
+    handler.updateNotificationLyric('a', '迟到的歌词');
+    player.durations.add(const Duration(seconds: 200));
+    handler.refreshFavorite();
+    final display = handler.mediaItem.value!;
+    expect(display.title, 'Title b');
+    expect(display.artist, 'Artist b · 专辑 B');
+    expect(display.artUri, isNull);
+    expect(display.duration, const Duration(seconds: 200));
+    handler.updateNotificationLyric('b', '当前歌词');
+    expect(handler.mediaItem.value!.title, 'Title b · Artist b');
+    expect(handler.mediaItem.value!.artist, '当前歌词');
+    handler.updateNotificationLyric('b', '  ');
+    expect(handler.mediaItem.value!.title, 'Title b');
+    expect(handler.mediaItem.value!.artist, 'Artist b · 专辑 B');
+    await handler.playMediaItem(track('c').copyWith(artist: '', album: '仅专辑'));
+    expect(handler.mediaItem.value!.artist, '仅专辑');
+    await handler.playMediaItem(track('d').copyWith(album: 'Artist d'));
+    expect(handler.mediaItem.value!.artist, 'Artist d');
+  });
+
   test('鸿蒙播控和页面共用播放模式，歌词更新不改变模式', () async {
     final handler = AudioPlayerHandlerImpl(player: TestPlayer());
     final slice = MusPlaySlice(handler);

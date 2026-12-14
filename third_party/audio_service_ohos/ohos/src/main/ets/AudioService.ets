@@ -21,6 +21,7 @@ import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
 import { SessionParameter, AudioProcessingState } from './AudioProcessingState';
 import { JSON } from '@kit.ArkTS';
 import { audio } from '@kit.AudioKit';
+import { image } from '@kit.ImageKit';
 
 const TAG: string = "AudioService";
 
@@ -94,51 +95,72 @@ export default class AudioService {
     this.sessionCallback = sessionCallback
   }
 
-  async setMediaItem(mediaItem: Map<string, Any>) {
-    try {
-      let extrasMap: Map<string, Any> = mediaItem.get('extras');
-      const favorite = extrasMap?.get('isFavorite') === true;
-      const favoriteChanged = favorite !== this.isFavorite || this.avMetadata.assetId !== mediaItem.get('id');
-      this.isFavorite = favorite;
-      if (extrasMap != null) {
-        if (extrasMap.has('mediaType')) {
-          this.mediaType = extrasMap.get('mediaType') as avSession.AVSessionType
-        }
-      }
-      let id: string = mediaItem.get('id');
-      let index = this.queueItems.findIndex(item => item.description?.assetId === id);
-      if (index != -1 && this.queueItems.length > 1) {
-        //列表首
-        if (index == 0) {
-          this.avMetadata.nextAssetId = this.queueItems[index+1].description?.assetId
+  private logo?: image.PixelMap
+  private metadataQueue: Promise<void> = Promise.resolve()
 
-        }
-        //列表尾
-        else if (index == this.queueItems.length - 1) {
-          this.avMetadata.previousAssetId = this.queueItems[index-1].description?.assetId
-        }
-        //中间
-        else {
-          this.avMetadata.nextAssetId = this.queueItems[index+1].description?.assetId
-          this.avMetadata.previousAssetId = this.queueItems[index-1].description?.assetId
-        }
+  private defaultCover(): image.PixelMap {
+    if (!this.logo) {
+      const bytes = this.context.resourceManager.getRawFileContentSync('flutter_assets/assets/images/logo.png')
+      const source = image.createImageSource(bytes.buffer as ArrayBuffer)
+      this.logo = source.createPixelMapSync()
+      source.release()
+    }
+    return this.logo
+  }
+
+  setMediaItem(mediaItem: Map<string, Any>): Promise<void> {
+    // Serialize AVSession writes so an old cover cannot finish after the new track.
+    this.metadataQueue = this.metadataQueue.then((): Promise<void> => this.publishMetadata(mediaItem))
+    return this.metadataQueue
+  }
+
+  private async publishMetadata(mediaItem: Map<string, Any>): Promise<void> {
+    try {
+      const extras: Map<string, Any> = mediaItem.get('extras')
+      const favorite = extras?.get('isFavorite') === true
+      const id: string = mediaItem.get('id')
+      const favoriteChanged = favorite !== this.isFavorite || this.avMetadata.assetId !== id
+      this.isFavorite = favorite
+      if (extras?.has('mediaType')) {
+        this.mediaType = extras.get('mediaType') as avSession.AVSessionType
       }
-      this.avMetadata.assetId = mediaItem.get('id')
-      this.avMetadata.title = mediaItem.get('title')
-      this.avMetadata.mediaImage = mediaItem.get('artUri')
-      this.avMetadata.artist = mediaItem.get('artist')
-      this.avMetadata.duration = mediaItem.get('duration')
-      this.avMetadata.skipIntervals = this.fastForwardInterval
-      Log.e(TAG, "AudioService setMediaItem " + JSON.stringify(this.avMetadata));
-      if (this.session != null) {
-        await this.session.setAVMetadata(this.avMetadata)
-        if (favoriteChanged && this.avMetadata.assetId === id) {
-          await this.session.setAVPlaybackState({ isFavorite: this.isFavorite })
+      const uri: string = mediaItem.get('artUri') ?? ''
+      const metadata: avSession.AVMetadata = {
+        assetId: id,
+        title: mediaItem.get('title') ?? '',
+        artist: mediaItem.get('artist') ?? '',
+        album: mediaItem.get('album') ?? '',
+        duration: mediaItem.get('duration') ?? 0,
+        skipIntervals: this.fastForwardInterval
+      }
+      const index = this.queueItems.findIndex(item => item.description?.assetId === id)
+      if (index > 0) metadata.previousAssetId = this.queueItems[index - 1].description?.assetId
+      if (index >= 0 && index + 1 < this.queueItems.length) {
+        metadata.nextAssetId = this.queueItems[index + 1].description?.assetId
+      }
+      const hasCover = /^(https?|file):\/\//i.test(uri.trim())
+      try {
+        metadata.mediaImage = hasCover ? uri.trim() : this.defaultCover()
+      } catch (error) {
+        Log.e(TAG, 'Default cover unavailable: ' + JSON.stringify(error))
+      }
+      this.avMetadata = metadata
+      const session = this.session
+      if (session != null) {
+        try {
+          await session.setAVMetadata(metadata)
+        } catch (error) {
+          if (!hasCover) throw new Error(JSON.stringify(error))
+          metadata.mediaImage = this.defaultCover()
+          await session.setAVMetadata(metadata)
         }
-        await this.session.activate()
+        if (favoriteChanged) {
+          await session.setAVPlaybackState({ isFavorite: favorite })
+        }
+        await session.activate()
       }
     } catch (e) {
-      Log.e(TAG, "AudioService setMediaItem catch " + JSON.stringify(e));
+      Log.e(TAG, "AudioService setMediaItem catch " + JSON.stringify(e))
     }
   }
 

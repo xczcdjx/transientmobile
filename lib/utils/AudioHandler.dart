@@ -158,10 +158,7 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
           microseconds: (duration.inMicroseconds * _downloadFraction).round());
     }
     _currentItem.add(item.copyWith(duration: duration));
-    final display = mediaItem.value;
-    if (display?.id == item.id) {
-      _publishMediaItem(display!.copyWith(duration: duration));
-    }
+    _publishMediaItem();
   }
 
   void _publishState(AudioProcessingState processing, {required bool playing}) {
@@ -227,9 +224,7 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
     if (_currentItem.value?.id != item?.id) _notificationLine = null;
     _setPosition(position);
     _currentItem.add(item);
-    _publishMediaItem(item == null || _notificationLine == null
-        ? item
-        : item.copyWith(artist: _notificationLine));
+    _publishMediaItem();
   }
 
   Future<void> setMediaItemOnly(MediaItem? item,
@@ -368,8 +363,9 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
             playing: playbackState.value.playing);
       });
 
-  /// 同步主标题，音乐名，歌手
-  void _publishMediaItem(MediaItem? item) {
+  /// 每次都从当前曲目生成通知，避免把上一帧的歌词当作歌手。
+  void _publishMediaItem() {
+    final item = _currentItem.value;
     // Native metadata updates reset elapsed time to their last state snapshot.
     // Send the current anchor before changing lyrics, artwork or duration.
     _publishState(playbackState.value.processingState,
@@ -379,25 +375,23 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
       return;
     }
 
-    // 从原始歌曲取歌手，因为传进来的 item.artist 可能已被替换成歌词
-    final original = _currentItem.value;
-    final source = original?.id == item.id ? original! : item;
-    final artist = source.artist?.trim() ?? '';
-
-    final title = artist.isEmpty
-        ? source.title
-        : '${source.title} · $artist';
-    // 新增歌手拼接
-    mediaItem.add(
-      withArtworkHeaders(item.copyWith(title: title, extras: {
+    final artist = item.artist?.trim() ?? '';
+    final album = item.album?.trim() ?? '';
+    final subtitle = {artist, album}.where((part) => part.isNotEmpty).join(' · ');
+    final line = _notificationLine;
+    final display = item.copyWith(
+      title: line != null && artist.isNotEmpty
+          ? '${item.title} · $artist'
+          : item.title,
+      artist: line ?? subtitle,
+      extras: {
         ...?item.extras,
         'isFavorite': isFavorite?.call(item.id) ?? false,
-      }), domain: resolveStaticDomain?.call()),
+      },
     );
+    mediaItem.add(withArtworkHeaders(display, domain: resolveStaticDomain?.call()));
   }
 
-  /// Keep canonical metadata intact; only the system subtitle displays lyrics.
-  /// 同步副标题，歌词
   void updateNotificationLyric(String id, String? line) {
     final item = _currentItem.value;
     if (_disposed || item == null || item.id != id) return;
@@ -405,8 +399,7 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
     final normalized = text == null || text.isEmpty ? null : text;
     if (_notificationLine == normalized) return;
     _notificationLine = normalized;
-    _publishMediaItem(
-        normalized == null ? item : item.copyWith(artist: normalized));
+    _publishMediaItem();
   }
 
   @override
@@ -436,8 +429,7 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
   }
 
   void refreshFavorite() {
-    final item = mediaItem.value;
-    if (!_disposed && item != null) _publishMediaItem(item);
+    if (!_disposed && _currentItem.value != null) _publishMediaItem();
   }
 
   @override
