@@ -163,7 +163,9 @@ class _MinePageState extends ConsumerState<MinePage> {
               bottom: (bottom - 30).clamp(0.0, double.infinity)),
           child: Column(children: [
             SizedBox(
-                height: 265 + MediaQuery.paddingOf(context).top,
+                height: 265 +
+                    (!loggedIn ? 20 : 0) +
+                    MediaQuery.paddingOf(context).top,
                 child: Stack(children: [
                   Positioned.fill(
                       child: ClipRect(

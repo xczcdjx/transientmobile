@@ -1,153 +1,197 @@
-import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:transientmobile/extensions/customColors.dart';
-import 'package:transientmobile/models/req/recent_up_entity.dart';
-import 'package:transientmobile/music/musBotScreen.dart';
 
 import '../../api/index.dart';
 import '../../components/common/PagedListView.dart';
-import '../../components/layout/comOutLet.dart';
-import '../../components/render/widgetRender.dart';
-import '../../hooks/useStore.dart';
+import 'package:audio_service/audio_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../models/req/recent_up_entity.dart';
 import '../../models/comModels.dart';
 import '../../store/index.dart';
 import '../../utils/NetImage.dart';
 import '../../utils/reqUrl.dart';
 
-class MusicPage extends ConsumerStatefulWidget {
-  const MusicPage({super.key});
+class MusicPage extends StatelessWidget {
+  const MusicPage({super.key, this.fetchPage = _fetchRecent});
 
-  @override
-  ConsumerState<MusicPage> createState() => _MusicPageState();
-}
+  final FetchPage<RecentUpEntity> fetchPage;
 
-class _MusicPageState extends ConsumerState<MusicPage> {
-  List<RecentUpEntity> upList = [];
-  final api = Http();
-
-  // 模拟后端接口：基于 pageNo/pageSize 返回数据与 total
-  Future<PageResult<RecentUpEntity>> _mockFetch(
+  static Future<PageResult<RecentUpEntity>> _fetchRecent(
       int pageNo, int pageSize) async {
-    // 这里假装请求网络
-    // await Future.delayed(const Duration(milliseconds: 1000));
-    final res1 = await api.safeGet<Map<String, dynamic>>(HomeU.recentUp,
-        queryParameters: {"pageSize": pageSize, "pageNo": pageNo});
-    if (res1.ok) {
-      final map = res1.success!.data!; // Response.data
-      // ✅ 取出真正分页对象
-      final pageMap = map["data"] as Map<String, dynamic>;
-      try {
-        final res = PageRes.fromJson(
-          pageMap,
-          (records) => (records as List)
-              .map((e) => RecentUpEntity.fromJson(e as Map<String, dynamic>))
-              .toList(),
-        );
-        return PageResult(items: res.records, total: res.total);
-      } catch (e) {
-        print(e);
-      }
-    } else {
-      print('失败: ${res1.f} ${res1.error}');
-    }
-    /*// 假设总共 87 条
-    const total = 87;
-
-    final start = (pageNo - 1) * pageSize;
-    final end = (start + pageSize).clamp(0, total);
-    final list = List.generate(end - start, (i) => 'Item #${start + i + 1}');
-    print(list);*/
-    return PageResult(items: [], total: 0);
+    final response = await Http().safeGet<Map<String, dynamic>>(HomeU.recentUp,
+        queryParameters: {'pageSize': pageSize, 'pageNo': pageNo});
+    if (!response.ok) throw StateError('音乐库加载失败');
+    final page = PageRes<List<RecentUpEntity>>.fromJson(
+        response.success!.data!['data'],
+        (records) => (records as List)
+            .map((row) => RecentUpEntity.fromJson(row))
+            .toList());
+    return PageResult(items: page.records, total: page.total);
   }
 
   @override
   Widget build(BuildContext context) {
-    final musP = useSelector(ref, musPlayProvider, (s) => s);
-    final dispatch = useDispatch(ref, musPlayProvider);
-    final curId = musP.curSong?.id;
-    return Scaffold(
-        appBar: AppBar(
-          // leading: BackIcon(),
-          automaticallyImplyLeading: false,
-          backgroundColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          title: Text("音乐库"),
-        ),
-        body: Column(
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final background = theme.scaffoldBackgroundColor;
+    // IndexPage includes the floating player and navigation in this inset.
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+      child: Wrap(
+          spacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-                child: PagedListView<RecentUpEntity>(
-              fetchPage: _mockFetch,
-              pageSize: 15,
-              // 默认就是 10
-              separatorBuilder: (_, __) => const Divider(height: 0),
-              itemBuilder: (context, item, index) {
-                bool isPlaying = item.id.toString() == curId && musP.isPlaying;
-                return ListTile(
-                  onTap: () {
-                    dispatch.addMusOne(MediaItem(
-                      id: item.id.toString(),
-                      title: item.name,
-                      album: item.payload?.album,
-                      artist: item.payload?.singers
-                          ?.map((it) => it.name)
-                          .toList()
-                          .join('、'),
-                      duration: Duration(seconds: item.duration),
-                      artUri: Uri.parse(
-                        scaleSizeUrlEmpty(item.imgUrl ?? item.payload?.imgUrl) ?? "",
-                      ),
-                      extras: <String, dynamic>{
-                        // 播放用
-                        'albumId': "",
-                        // 'singers': item.payload?.singers as List<dynamic>? ?? [],
-                        'singers': [],
-                      },
-                    ));
-                  },
-                  title: Text(
-                    item.name,
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: isPlaying ? context.pc : context.fc),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  leading: SizedBox(
-                    width: 50,
-                    height: 50,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: NetImage(
-                        url: scaleSizeUrlEmpty(item.imgUrl ?? item.payload?.imgUrl) ?? "",
-                        cache: true,
-                        width: 50,
-                        height: 50,
-                        loadingWidget: (ctx, str) => const Padding(
-                          padding: EdgeInsets.all(15),
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ),
-                    ),
-                  ),
-                  subtitle: renderSingers(item.payload, onTap: (id) {
-                    print(id);
-                  }, enabledStyle: TextStyle()),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min, // 关键！避免占满行宽
-                    children: [
-                      IconButton(
-                          onPressed: () {}, icon: Icon(Icons.favorite_border)),
-                      IconButton(onPressed: () {}, icon: Icon(Icons.more_vert)),
-                    ],
-                  ),
-                );
-              },
-            ))
-          ],
+            Text('音乐库',
+                style: theme.textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                child: Text('最近上新',
+                    style: theme.textTheme.labelMedium
+                        ?.copyWith(color: colors.primary)),
+              ),
+            ),
+          ]),
+    );
+    final list = PagedListView<RecentUpEntity>(
+      fetchPage: fetchPage,
+      pageSize: 15,
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 32),
+      itemBuilder: (_, item, index) => _LibrarySong(item: item),
+    );
+    final content = Stack(fit: StackFit.expand, children: [
+      list,
+      if (bottom > 0)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 24,
+          child: IgnorePointer(
+            child: DecoratedBox(
+                decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [background.withValues(alpha: 0), background],
+              ),
+            )),
+          ),
         ),
-        // bottomNavigationBar: const SafeMusBotScreen()
+    ]);
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        bottom: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                Expanded(
+                    child: Padding(
+                  padding:
+                      EdgeInsets.only(bottom: bottom > 20 ? bottom - 20 : 0),
+                  child: content,
+                )),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LibrarySong extends ConsumerWidget {
+  const _LibrarySong({required this.item});
+  final RecentUpEntity item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final playing = ref.watch(musPlayProvider.select(
+        (state) => state.curSong?.id == item.id.toString() && state.isPlaying));
+    final artist = item.payload?.singers
+        ?.map((s) => s.name)
+        .whereType<String>()
+        .where((name) => name.isNotEmpty)
+        .join('、');
+    final cover = scaleSizeUrlEmpty(item.imgUrl ?? item.payload?.imgUrl) ?? '';
+    final fallback =
+        Icon(Icons.music_note_rounded, color: colors.onSurfaceVariant);
+    // Keep the two decorative icons outside the playback hit area.
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: playing ? colors.primary.withValues(alpha: .09) : null,
+      ),
+      child: Row(children: [
+        Expanded(
+            child: ListTile(
+          contentPadding: const EdgeInsets.only(left: 12, right: 8),
+          horizontalTitleGap: 12,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          minTileHeight: 72,
+          onTap: () => ref.read(musPlayProvider.notifier).addMusOne(MediaItem(
+                id: item.id.toString(),
+                title: item.name,
+                album: item.payload?.album,
+                artist: artist,
+                duration: Duration(seconds: item.duration),
+                artUri: Uri.parse(cover),
+                extras: <String, dynamic>{'albumId': '', 'singers': []},
+              )),
+          leading: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox.square(
+                dimension: 50,
+                child: ColoredBox(
+                  color: colors.surfaceContainerHighest,
+                  child: cover.isEmpty
+                      ? fallback
+                      : NetImage(
+                          url: cover,
+                          cache: true,
+                          fit: BoxFit.cover,
+                          loadingWidget: (_, __) => fallback,
+                          errorWidget: (_, __, ___) => fallback),
+                )),
+          ),
+          title: Text(item.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: playing ? colors.primary : colors.onSurface)),
+          subtitle: Text(
+              artist?.isNotEmpty == true
+                  ? artist!
+                  : item.payload?.album ?? '未知歌手',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(fontSize: 13, color: colors.onSurfaceVariant)),
+        )),
+        IconTheme(
+          data: IconThemeData(
+              size: 20, color: colors.onSurfaceVariant.withValues(alpha: .8)),
+          child: const Row(children: [
+            SizedBox(width: 36, child: Icon(Icons.favorite_border_rounded)),
+            SizedBox(width: 36, child: Icon(Icons.more_horiz_rounded)),
+          ]),
+        ),
+      ]),
     );
   }
 }
