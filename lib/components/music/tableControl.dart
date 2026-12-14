@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../../models/store/mus_play_state.dart';
 import '../../styles/app_glass.dart';
 import '../../store/index.dart';
 import '../../utils/AudioHandler.dart';
@@ -27,6 +28,7 @@ class TableControl extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(musPlayProvider.select((s) => s.mode));
     final colors = Theme.of(context).colorScheme;
     final accent = colors.primary;
     final dark = colors.brightness == Brightness.dark;
@@ -82,35 +84,13 @@ class TableControl extends ConsumerWidget {
             return Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                StreamBuilder<AudioServiceRepeatMode>(
-                  initialData: audioHandler.playbackState.value.repeatMode,
-                  stream: audioHandler.playbackState
-                      .map((s) => s.repeatMode)
-                      .distinct(),
-                  builder: (context, snapshot) {
-                    final mode = snapshot.data ?? AudioServiceRepeatMode.none;
-                    const cycle = [
-                      AudioServiceRepeatMode.none,
-                      AudioServiceRepeatMode.all,
-                      AudioServiceRepeatMode.one
-                    ];
-                    final label = switch (mode) {
-                      AudioServiceRepeatMode.one => '单曲循环',
-                      AudioServiceRepeatMode.all => '列表循环',
-                      _ => '顺序播放',
-                    };
-                    return button(
-                      icon: mode == AudioServiceRepeatMode.one
-                          ? Icons.repeat_one_rounded
-                          : Icons.repeat_rounded,
-                      label: label,
-                      size: secondarySize,
-                      secondary: true,
-                      active: mode != AudioServiceRepeatMode.none,
-                      onTap: () => audioHandler.setRepeatMode(
-                          cycle[(cycle.indexOf(mode) + 1) % cycle.length]),
-                    );
-                  },
+                button(
+                  icon: mode.icon,
+                  label: mode.label,
+                  size: secondarySize,
+                  secondary: true,
+                  active: mode != PlayMode.sequence,
+                  onTap: () => ref.read(musPlayProvider.notifier).cycleMode(),
                 ),
                 button(
                     icon: Icons.skip_previous_rounded,

@@ -40,7 +40,7 @@ void main() {
           [track('42').copyWith(title: title), track('43')],
           autoPlay: false));
       final music = _PreviewMusic();
-      var opened = false;
+
       await tester.pumpWidget(ProviderScope(
           overrides: [
             musPlayProvider.overrideWith((ref) => slice),
@@ -50,7 +50,7 @@ void main() {
               builder: (context, child) => AppGlass.wrap(child!),
               home: Scaffold(
                 appBar: AppBar(toolbarHeight: 50),
-                body: MusScreen(onImageTap: () => opened = true),
+                body: MusScreen(onImageTap: () {}),
               ))));
       await tester.pump(const Duration(milliseconds: 100));
       expect(tester.takeException(), isNull);
@@ -66,18 +66,24 @@ void main() {
       await tester.pump();
       expect(find.text('暂无歌词'), findsOneWidget);
       expect(find.text('第一句'), findsNothing);
-      final lyrics = find.byIcon(Icons.lyrics_outlined);
+      final mode = find.byIcon(Icons.repeat_rounded);
       expect(
-          tester.getCenter(lyrics).dy,
+          tester.getCenter(mode).dy,
           greaterThan(
               tester.getCenter(find.byIcon(Icons.play_arrow_rounded)).dy));
-      await tester.ensureVisible(lyrics);
+      await tester.ensureVisible(mode);
       await tester.pump();
-      await tester.tap(lyrics);
-      expect(opened, isTrue);
-      await tester.tap(find.byIcon(Icons.shuffle_rounded));
+      expect(find.byIcon(Icons.shuffle_rounded), findsNothing);
+      await tester.tap(mode);
       await tester.pump();
       expect(slice.state.isShuffling, isTrue);
+      expect(mode, findsNothing);
+      await tester.tap(find.byIcon(Icons.shuffle_rounded));
+      await tester.pump();
+      expect(slice.state.isShuffling, isFalse);
+      await tester.tap(find.byIcon(Icons.repeat_one_rounded));
+      await tester.pump();
+      expect(mode, findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.runAsync(handler.dispose);
       await tester.pump(const Duration(seconds: 1));

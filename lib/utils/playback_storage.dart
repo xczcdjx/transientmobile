@@ -34,12 +34,19 @@ class PlaybackStorage {
       final index = items.isEmpty
           ? 0
           : ((raw?['curIndex'] as int?) ?? 0).clamp(0, items.length - 1);
-      final repeat = raw?['repeatMode'];
+      // 旧版本分别保存循环、随机两个开关。
+      final mode =
+          PlayMode.values.where((m) => m.name == raw?['mode']).firstOrNull ??
+              (raw?['isShuffling'] == true
+                  ? PlayMode.random
+                  : raw?['repeatMode'] == AudioServiceRepeatMode.one.index
+                      ? PlayMode.single
+                      : PlayMode.sequence);
       final ids = (raw?['randomIdList'] as List?)?.cast<String>() ?? <String>[];
-      final validShuffle = items.isNotEmpty &&
-          ids.length == items.length &&
-          ids.toSet().length == items.length &&
-          items.every((item) => ids.contains(item.id));
+      final uniqueIds = items.map((item) => item.id).toSet();
+      final validShuffle = mode == PlayMode.random &&
+          ids.length == uniqueIds.length &&
+          ids.toSet().containsAll(uniqueIds);
       var position = Duration(
           milliseconds: ((raw?['positionMs'] as int?) ?? 0).clamp(0, 1 << 53));
       final duration = items.isEmpty ? null : items[index].duration;
@@ -50,12 +57,9 @@ class PlaybackStorage {
         MusPlayState(
           playList: List.unmodifiable(items),
           curIndex: index,
-          repeatMode: repeat is int &&
-                  repeat >= 0 &&
-                  repeat < AudioServiceRepeatMode.values.length
-              ? AudioServiceRepeatMode.values[repeat]
-              : AudioServiceRepeatMode.none,
-          isShuffling: raw?['isShuffling'] == true && validShuffle,
+          mode: mode == PlayMode.random && !validShuffle
+              ? PlayMode.sequence
+              : mode,
           randomIdList: validShuffle ? List.unmodifiable(ids) : const [],
         ),
         items.isEmpty ? Duration.zero : position
@@ -84,8 +88,7 @@ class PlaybackStorage {
                     })
                 .toList(),
             'curIndex': state.curIndex,
-            'repeatMode': state.repeatMode.index,
-            'isShuffling': state.isShuffling,
+            'mode': state.mode.name,
             'randomIdList': state.randomIdList,
             'positionMs': position.inMilliseconds,
           },

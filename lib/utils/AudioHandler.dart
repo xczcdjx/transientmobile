@@ -429,15 +429,22 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
     await onSkipTo?.call(true);
   }
 
+  void publishMode(AudioServiceRepeatMode repeat, bool shuffle) {
+    playbackState.add(playbackState.value.copyWith(
+      repeatMode: repeat,
+      shuffleMode: shuffle ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
+    ));
+  }
+
   @override
   Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) async {
-    await onRepeatMode?.call(repeatMode);
+    if (onRepeatMode != null) return onRepeatMode!(repeatMode);
     playbackState.add(playbackState.value.copyWith(repeatMode: repeatMode));
   }
 
   @override
   Future<void> setShuffleMode(AudioServiceShuffleMode shuffleMode) async {
-    await onShuffleMode?.call(shuffleMode);
+    if (onShuffleMode != null) return onShuffleMode!(shuffleMode);
     playbackState.add(playbackState.value.copyWith(shuffleMode: shuffleMode));
   }
 

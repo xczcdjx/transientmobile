@@ -114,7 +114,9 @@ class MusScreen extends ConsumerWidget {
                                 child: const QualitySelector()))),
                     const SizedBox(height: 8),
                     ComControlBtn(handler,
-                        openLyrics: onImageTap,
+                        openSetting: (){
+
+                        },
                         openPlayList: () =>
                             GlobalBottomSheet.show(context: context)),
                   ])));

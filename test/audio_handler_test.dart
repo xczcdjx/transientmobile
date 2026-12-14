@@ -4,6 +4,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transientmobile/utils/AudioHandler.dart';
 import 'package:transientmobile/store/index.dart';
+import 'package:transientmobile/models/store/mus_play_state.dart';
 
 class TestPlayer extends Fake implements AudioPlayer {
   @override
@@ -73,6 +74,64 @@ MediaItem track(String id) => MediaItem(
     extras: {'musUrl': 'https://example.com/$id.mp3'});
 
 void main() {
+  test('三种模式互斥，随机一轮不重复，上一首回退，单曲循环只影响自动续播', () async {
+    final handler = AudioPlayerHandlerImpl(player: TestPlayer());
+    final slice = MusPlaySlice(handler);
+    addTearDown(handler.dispose);
+    addTearDown(slice.dispose);
+    await slice.setQueue([
+      for (final id in ['a', 'b', 'c', 'd']) track(id)
+    ], startIndex: 3);
+    expect(slice.state.mode, PlayMode.sequence);
+    await handler.onCompleted!(PlayerState.completed);
+    expect(slice.curMedia!.id, 'a');
+    slice.cycleMode();
+    expect(slice.state.mode, PlayMode.random);
+    expect(
+        handler.playbackState.value.shuffleMode, AudioServiceShuffleMode.all);
+    final seen = <String>['a'];
+    for (var i = 0; i < 3; i++) {
+      await handler.onCompleted!(PlayerState.completed);
+      seen.add(slice.curMedia!.id);
+    }
+    expect(seen, unorderedEquals(['a', 'b', 'c', 'd']));
+    await handler.skipToNext();
+    expect(slice.curMedia!.id, 'a');
+    await handler.skipToPrevious();
+    expect(slice.curMedia!.id, seen.last);
+    slice.insertAt(slice.state.curIndex + 1, track('insert'));
+    await slice.next();
+    expect(slice.curMedia!.id, 'insert');
+    slice.cycleMode();
+    expect(slice.state.mode, PlayMode.single);
+    expect(
+        handler.playbackState.value.shuffleMode, AudioServiceShuffleMode.none);
+    expect(handler.playbackState.value.repeatMode, AudioServiceRepeatMode.one);
+    expect(slice.state.randomIdList, isEmpty);
+    await handler.onCompleted!(PlayerState.completed);
+    expect(slice.curMedia!.id, 'insert');
+    await slice.next();
+    expect(slice.curMedia!.id, isNot('insert'));
+    slice.cycleMode();
+    expect(slice.state.mode, PlayMode.sequence);
+  });
+
+  test('空队列选择随机后，单首和替换队列仍可继续播放', () async {
+    final handler = AudioPlayerHandlerImpl(player: TestPlayer());
+    final slice = MusPlaySlice(handler);
+    addTearDown(handler.dispose);
+    addTearDown(slice.dispose);
+    slice.cycleMode();
+    await slice.setQueue([track('one')]);
+    await handler.onCompleted!(PlayerState.completed);
+    expect(slice.curMedia!.id, 'one');
+    await slice.setQueue([]);
+    await slice.setQueue([track('a'), track('b')]);
+    await slice.next();
+    expect(slice.curMedia!.id, 'b');
+    expect(slice.state.mode, PlayMode.random);
+  });
+
   test(
       'resume paused track but load selected new track; preserve title and artist',
       () async {
@@ -92,7 +151,10 @@ void main() {
     handler.updateNotificationLyric('a', 'stale');
     expect(handler.mediaItem.value!.artist, 'Artist b');
     handler.updateNotificationLyric('b', 'line');
-    expect(handler.mediaItem.value!.title, 'Title b');
+    final original = await handler.currentItemStream.first;
+    expect(original!.title, 'Title b');
+    expect(original.artist, 'Artist b');
+    expect(handler.mediaItem.value!.title, 'Title b · Artist b');
     expect(handler.mediaItem.value!.artist, 'line');
     handler.updateNotificationLyric('b', null);
     expect(handler.mediaItem.value!.artist, 'Artist b');
@@ -208,7 +270,7 @@ void main() {
     await slice.play();
     await slice.next();
     await slice.previous();
-    slice.toggleShuffle();
+    slice.cycleMode();
     expect(player.urls, isEmpty);
     await slice.addMusOne(track('selected'));
     expect(slice.state.playList.map((item) => item.id), ['selected']);
@@ -286,8 +348,8 @@ void main() {
     expect(handler.playbackState.value.processingState,
         AudioProcessingState.ready);
     final states = <AudioProcessingState>[];
-    final subscription = handler.playbackState.listen(
-        (state) => states.add(state.processingState));
+    final subscription = handler.playbackState
+        .listen((state) => states.add(state.processingState));
     await handler.seek(const Duration(seconds: 7));
     emit('a', 1);
     expect(handler.playbackState.value.playing, isTrue);

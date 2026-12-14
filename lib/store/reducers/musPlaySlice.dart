@@ -21,13 +21,13 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
   MusPlaySlice(this.handler) : super(MusPlayState()) {
     final (savedState, position) = PlaybackStorage.read();
     state = savedState;
+    handler.publishMode(state.repeatMode, state.isShuffling);
     _savedPosition = position;
     var previousState = state;
     _removeStorageListener = addListener((next) {
       final changed = !identical(previousState.playList, next.playList) ||
           previousState.curIndex != next.curIndex ||
-          previousState.repeatMode != next.repeatMode ||
-          previousState.isShuffling != next.isShuffling ||
+          previousState.mode != next.mode ||
           !identical(previousState.randomIdList, next.randomIdList) ||
           previousState.isPlaying != next.isPlaying;
       if (previousState.curSong?.id != next.curSong?.id) {
@@ -50,28 +50,26 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
         state = state.copyWith(isPlaying: s.playing);
       }
     });
-    // 初始化歌单列表
-/*    state = state.copyWith(playList: mediaItemsFromJson(musTest));
-    handler.setMediaItemOnly(state.curSong!);*/
-    //
     handler.onCompleted = (_) async {
       if (state.playList.isEmpty) return;
-      if (state.repeatMode == AudioServiceRepeatMode.one) {
+      if (state.mode == PlayMode.single) {
         await _playCurrent();
-      } else if (state.repeatMode == AudioServiceRepeatMode.none &&
-          ((!state.isShuffling &&
-                  state.curIndex == state.playList.length - 1) ||
-              (state.isShuffling &&
-                  state.curSong?.id == state.randomIdList.lastOrNull))) {
-        await stop();
       } else {
         await next();
       }
     };
     handler.onSkipTo = (forward) => forward ? next() : previous();
-    handler.onRepeatMode = (mode) async => setRepeat(mode);
-    handler.onShuffleMode =
-        (mode) async => toggleShuffle(mode == AudioServiceShuffleMode.all);
+    handler.onRepeatMode = (mode) async => setMode(
+        mode == AudioServiceRepeatMode.one
+            ? PlayMode.single
+            : PlayMode.sequence);
+    handler.onShuffleMode = (mode) async {
+      if (mode == AudioServiceShuffleMode.all) {
+        setMode(PlayMode.random);
+      } else if (state.isShuffling) {
+        setMode(PlayMode.sequence);
+      }
+    };
   }
 
   MediaItem? get curMedia => state.curSong;
@@ -98,10 +96,7 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
       {int startIndex = 0, bool autoPlay = true}) async {
     if (list.isEmpty) {
       state = state.copyWith(
-          playList: const [],
-          curIndex: 0,
-          isShuffling: false,
-          randomIdList: const []);
+          playList: const [], curIndex: 0, randomIdList: const []);
       await handler.setMediaItemOnly(null);
       return;
     }
@@ -131,7 +126,12 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
         ? state.curIndex + 1
         : state.curIndex;
     state = state.copyWith(playList: List.unmodifiable(list), curIndex: cur);
-    _rebuildShuffleIfNeeded();
+    if (state.isShuffling) {
+      // “下一首播放”也要插到随机顺序的当前歌曲后面。
+      final order = [...state.randomIdList]..remove(item.id);
+      order.insert(order.indexOf(state.curSong!.id) + 1, item.id);
+      state = state.copyWith(randomIdList: List.unmodifiable(order));
+    }
   }
 
   /// 移动
@@ -165,10 +165,7 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
 
     if (list.isEmpty) {
       state = state.copyWith(
-          playList: const [],
-          curIndex: 0,
-          isShuffling: false,
-          randomIdList: const []);
+          playList: const [], curIndex: 0, randomIdList: const []);
       await handler.setMediaItemOnly(null);
       return;
     }
@@ -233,63 +230,30 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
     await _playCurrent();
   }
 
-  /// 设置循环模式（none/one/all）
-  void setRepeat(AudioServiceRepeatMode mode) {
-    state = state.copyWith(repeatMode: mode);
-    // 仅状态存上层；底层 handler 不再管理 repeat
+  void cycleMode() => setMode(state.mode.next);
+
+  void setMode(PlayMode mode) {
+    if (mode == state.mode) return;
+    state = state.copyWith(
+      mode: mode,
+      randomIdList: mode == PlayMode.random ? _shuffledIds() : const [],
+    );
+    handler.publishMode(state.repeatMode, state.isShuffling);
   }
 
-// 切换随机播放（洗牌）：使用 MediaItem.id
-  void toggleShuffle([bool? enable]) {
-    final willEnable = enable ?? !state.isShuffling;
-    if (state.playList.isEmpty) return;
-    if (!willEnable) {
-      state =
-          state.copyWith(isShuffling: false, randomIdList: const <String>[]);
-    } else {
-      // 以 id 构建并打乱
-      final ids = state.playList.map((m) => m.id).toList()..shuffle();
-      // 确保当前曲目的 id 在第 1 位（保持“当前位置”）
-      final curId = state.playList[state.curIndex].id;
-      ids.remove(curId);
-      ids.insert(0, curId);
-      state = state.copyWith(isShuffling: true, randomIdList: ids);
-    }
-  }
-
-  int? _calcNextIndex({required bool forward}) {
-    final n = state.playList.length;
-    final cur = state.curIndex;
-    if (n == 0) return null;
-
-    // 随机播放：randomIdList 是 id 的队列
-    if (state.isShuffling && state.randomIdList.isNotEmpty) {
-      final curId = state.playList[cur].id;
-      final pos = state.randomIdList.indexOf(curId);
-      final nextPos = forward ? pos + 1 : pos - 1;
-
-      int wrappedPos = nextPos;
-      if (nextPos >= state.randomIdList.length) {
-        wrappedPos = 0; // 超出上限 -> 回到第一个
-      } else if (nextPos < 0) {
-        wrappedPos = state.randomIdList.length - 1; // 小于 0 -> 回到最后一个
+  // 同一轮沿固定的随机顺序前进或后退，不改变原歌单。
+  int _calcNextIndex({required bool forward}) {
+    final step = forward ? 1 : -1;
+    final order = state.randomIdList;
+    if (state.isShuffling && order.isNotEmpty) {
+      final position = order.indexOf(state.curSong!.id);
+      if (position >= 0) {
+        final id = order[(position + step) % order.length];
+        final index = state.playList.indexWhere((song) => song.id == id);
+        if (index >= 0) return index;
       }
-
-      final nextId = state.randomIdList[wrappedPos];
-      final idx = state.playList.indexWhere((m) => m.id == nextId);
-      return idx >= 0 ? idx : null;
     }
-
-    // 普通顺序
-    int next = forward ? cur + 1 : cur - 1;
-
-    if (next >= n) {
-      next = 0; // 超过最大 -> 回到 0
-    } else if (next < 0) {
-      next = n - 1; // 小于 0 -> 回到最后
-    }
-
-    return next;
+    return (state.curIndex + step) % state.playList.length;
   }
 
   Future<void> _playCurrent() async {
@@ -300,16 +264,14 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
     await handler.playMediaItem(item);
   }
 
-// 根据当前队列重建随机 id 队列（保持当前曲目 id 在首位）
+  List<String> _shuffledIds() {
+    final ids = state.playList.map((song) => song.id).toSet().toList()
+      ..shuffle();
+    return List.unmodifiable(ids);
+  }
+
   void _rebuildShuffleIfNeeded() {
-    if (!state.isShuffling || state.playList.isEmpty) return;
-    final curId = state.playList[state.curIndex].id;
-
-    final ids = state.playList.map((m) => m.id).toList()..shuffle();
-    ids.remove(curId);
-    ids.insert(0, curId);
-
-    state = state.copyWith(randomIdList: ids);
+    if (state.isShuffling) state = state.copyWith(randomIdList: _shuffledIds());
   }
 
   @override

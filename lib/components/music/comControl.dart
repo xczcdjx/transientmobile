@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../../models/store/mus_play_state.dart';
 import '../../styles/app_glass.dart';
 import '../../store/index.dart';
 import '../../utils/AudioHandler.dart';
@@ -16,20 +17,23 @@ class ComControlBtn extends ConsumerWidget {
     super.key,
     this.openPlayList,
     this.compact = false,
-    this.openLyrics,
+    this.openSetting,
+    this.openComment,
     this.immersive = false,
     this.mainAxisAlignment = MainAxisAlignment.spaceBetween,
   });
 
   final AudioPlayerHandlerImpl audioHandler;
   final VoidCallback? openPlayList;
-  final VoidCallback? openLyrics;
+  final VoidCallback? openSetting;
+  final VoidCallback? openComment;
   final bool compact;
   final bool immersive;
   final MainAxisAlignment mainAxisAlignment;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(musPlayProvider.select((s) => s.mode));
     final colors = Theme.of(context).colorScheme;
     final accent = colors.primary;
     final dark = colors.brightness == Brightness.dark;
@@ -53,7 +57,7 @@ class ComControlBtn extends ConsumerWidget {
                   ? const EdgeInsets.fromLTRB(12, 4, 12, 8)
                   : const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: LayoutBuilder(builder: (context, constraints) {
-            final split = openLyrics != null;
+            final split = openSetting != null;
             final narrow = constraints.maxWidth < 340;
             final secondarySize = split
                 ? 44.0
@@ -120,35 +124,13 @@ class ComControlBtn extends ConsumerWidget {
               );
             }
 
-            final repeat = StreamBuilder<AudioServiceRepeatMode>(
-              initialData: audioHandler.playbackState.value.repeatMode,
-              stream: audioHandler.playbackState
-                  .map((s) => s.repeatMode)
-                  .distinct(),
-              builder: (context, snapshot) {
-                final mode = snapshot.data ?? AudioServiceRepeatMode.none;
-                const cycle = [
-                  AudioServiceRepeatMode.none,
-                  AudioServiceRepeatMode.all,
-                  AudioServiceRepeatMode.one
-                ];
-                final label = switch (mode) {
-                  AudioServiceRepeatMode.one => '单曲循环',
-                  AudioServiceRepeatMode.all => '列表循环',
-                  _ => '顺序播放',
-                };
-                return button(
-                  icon: mode == AudioServiceRepeatMode.one
-                      ? Icons.repeat_one_rounded
-                      : Icons.repeat_rounded,
-                  label: label,
-                  size: secondarySize,
-                  secondary: true,
-                  active: mode != AudioServiceRepeatMode.none,
-                  onTap: () => audioHandler.setRepeatMode(
-                      cycle[(cycle.indexOf(mode) + 1) % cycle.length]),
-                );
-              },
+            final modeButton = button(
+              icon: mode.icon,
+              label: mode.label,
+              size: secondarySize,
+              secondary: true,
+              active: mode != PlayMode.sequence,
+              onTap: () => ref.read(musPlayProvider.notifier).cycleMode(),
             );
             final transport = <Widget>[
               button(
@@ -241,10 +223,8 @@ class ComControlBtn extends ConsumerWidget {
             if (!split) {
               return Row(
                   mainAxisAlignment: mainAxisAlignment,
-                  children: [repeat, ...transport, queue]);
+                  children: [modeButton, ...transport, queue]);
             }
-            final shuffle =
-                ref.watch(musPlayProvider.select((s) => s.isShuffling));
             return Column(mainAxisSize: MainAxisSize.min, children: [
               ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 260),
@@ -258,17 +238,14 @@ class ComControlBtn extends ConsumerWidget {
                     label: '设置',
                     size: secondarySize,
                     secondary: true,
-                    onTap: openLyrics),
-                repeat,
+                    onTap: openSetting),
                 button(
-                    icon: Icons.shuffle_rounded,
-                    label: '随机播放',
+                    icon: Icons.comment_outlined,
+                    label: '评论',
                     size: secondarySize,
                     secondary: true,
-                    active: shuffle,
-                    onTap: () => audioHandler.setShuffleMode(shuffle
-                        ? AudioServiceShuffleMode.none
-                        : AudioServiceShuffleMode.all)),
+                    onTap: openComment),
+                modeButton,
                 queue,
               ]),
             ]);

@@ -43,9 +43,8 @@ void main() {
         MusPlayState(
           playList: [fixtures.track('a'), fixtures.track('b')],
           curIndex: 1,
-          isShuffling: true,
+          mode: PlayMode.random,
           randomIdList: ['b', 'a'],
-          repeatMode: AudioServiceRepeatMode.all,
         ),
         const Duration(seconds: 4));
     await Hive.close();
@@ -71,6 +70,25 @@ void main() {
     await handler.dispose();
   });
 
+  test('旧版随机和单曲开关迁移为互斥模式', () async {
+    final snapshot = <String, dynamic>{
+      'items': [
+        {'id': 'a', 'title': 'A'},
+        {'id': 'b', 'title': 'B'}
+      ],
+      'randomIdList': ['b', 'a'],
+      'isShuffling': true,
+      'repeatMode': AudioServiceRepeatMode.one.index,
+    };
+    await HiveUtil.set('playbackSnapshot', snapshot, boxName: HiveKeys.music);
+    expect(PlaybackStorage.read().$1.mode, PlayMode.random);
+    await HiveUtil.set('playbackSnapshot', {...snapshot, 'isShuffling': false},
+        boxName: HiveKeys.music);
+    final state = PlaybackStorage.read().$1;
+    expect(state.mode, PlayMode.single);
+    expect(state.randomIdList, isEmpty);
+  });
+
   test('seek while restored and paused is used by the next play', () async {
     final player = ResumePlayer();
     final handler = AudioPlayerHandlerImpl(player: player);
@@ -90,7 +108,7 @@ void main() {
         MusPlayState(
           playList: [fixtures.track('a')],
           curIndex: 99,
-          isShuffling: true,
+          mode: PlayMode.random,
           randomIdList: ['missing'],
         ),
         const Duration(seconds: 99));
