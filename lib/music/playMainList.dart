@@ -1,9 +1,9 @@
-import 'package:transientmobile/components/music/playing_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../components/music/play_mode_button.dart';
+import '../components/music/song_cover.dart';
 import '../service/play_list_controller.dart';
 import '../store/index.dart';
-import '../utils/NetImage.dart';
 import 'queue_playback_indicators.dart';
 
 // 播放列表
@@ -15,7 +15,11 @@ class PlayMainList extends ConsumerStatefulWidget {
 
 class _PlayMainListState extends ConsumerState<PlayMainList> {
   final _listController = ScrollController();
-  static const _rowHeight = 76.0;
+  double get _rowHeight {
+    final scale = MediaQuery.textScalerOf(context);
+    return (scale.scale(15) * 1.3 + scale.scale(12) * 1.3 + 16)
+        .clamp(62.0, double.infinity);
+  }
 
   @override
   void initState() {
@@ -41,39 +45,39 @@ class _PlayMainListState extends ConsumerState<PlayMainList> {
     final queue = ref.watch(musPlayProvider);
     final actions = ref.read(musPlayProvider.notifier);
     final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 14, 14),
+        padding: const EdgeInsets.fromLTRB(4, 0, 8, 6),
         child: Row(children: [
+          const PlayModeButton(),
           Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text('播放列表',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text('${queue.playList.length} 首歌曲',
-                    style: TextStyle(
-                        color: colors.onSurfaceVariant, fontSize: 13)),
-              ])),
-          const IconButton.filledTonal(
-              tooltip: '关闭播放列表',
-              onPressed: GlobalBottomSheet.hide,
-              icon: Icon(Icons.close_rounded)),
-        ]),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 16, 10),
-        child: Row(children: [
-          Icon(Icons.queue_music_rounded, size: 20, color: colors.primary),
-          const SizedBox(width: 8),
-          Expanded(
-              child: Text('当前列表 (${queue.playList.length})',
-                  style: TextStyle(color: colors.onSurfaceVariant))),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleLarge?.copyWith(
+                        fontSize: 18,
+                        height: 1.25,
+                        fontWeight: FontWeight.w700)),
+                const SizedBox(height: 3),
+                Text('${queue.playList.length} 首歌曲 · ${queue.mode.label}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall?.copyWith(
+                        height: 1.3, color: colors.onSurfaceVariant)),
+              ],
+            ),
+          ),
           TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: colors.onSurfaceVariant,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              textStyle: text.labelMedium,
+            ),
             onPressed: queue.playList.isEmpty
                 ? null
                 : () async {
@@ -81,9 +85,14 @@ class _PlayMainListState extends ConsumerState<PlayMainList> {
                         await GlobalBottomSheet.confirmClear(context);
                     if (confirmed && mounted) await actions.setQueue([]);
                   },
-            icon: const Icon(Icons.delete_outline_rounded, size: 20),
+            icon: const Icon(Icons.delete_outline_rounded, size: 17),
             label: const Text('全部清除'),
           ),
+          IconButton(
+              tooltip: '关闭播放列表',
+              onPressed: GlobalBottomSheet.hide,
+              icon: Icon(Icons.keyboard_arrow_down_rounded,
+                  size: 26, color: colors.onSurface)),
         ]),
       ),
       Expanded(
@@ -100,19 +109,19 @@ class _PlayMainListState extends ConsumerState<PlayMainList> {
                 ]))
               : ListView.builder(
                   controller: _listController,
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
                   itemExtent: _rowHeight,
                   itemCount: queue.playList.length,
                   itemBuilder: (context, index) {
                     final item = queue.playList[index];
                     final current = index == queue.curIndex;
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.only(bottom: 2),
                       child: Material(
                         color: current
                             ? colors.primary.withValues(alpha: 0.08)
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(14),
                         clipBehavior: Clip.antiAlias,
                         child: Stack(fit: StackFit.expand, children: [
                           if (current)
@@ -122,26 +131,13 @@ class _PlayMainListState extends ConsumerState<PlayMainList> {
                                 ? actions.playToggle
                                 : () => actions.playAt(index),
                             child: Padding(
-                              padding:
-                                  const EdgeInsets.only(left: 10, right: 4),
+                              padding: const EdgeInsets.only(left: 8, right: 2),
                               child: Row(children: [
-                                ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: SizedBox(
-                                        width: 48,
-                                        height: 48,
-                                        child: item.artUri == null
-                                            ? ColoredBox(
-                                                color: colors
-                                                    .surfaceContainerHighest,
-                                                child: Icon(Icons.music_note,
-                                                    color: colors
-                                                        .onSurfaceVariant))
-                                            : NetImage(
-                                                url: item.artUri.toString(),
-                                                cache: true,
-                                                width: 48,
-                                                height: 48))),
+                                SongCover(
+                                  url: item.artUri?.toString(),
+                                  playing: current && queue.isPlaying,
+                                  paused: current && !queue.isPlaying,
+                                ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                     child: Column(
@@ -154,33 +150,41 @@ class _PlayMainListState extends ConsumerState<PlayMainList> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
+                                              fontSize: 15,
+                                              height: 1.3,
                                               color: current
                                                   ? colors.primary
                                                   : colors.onSurface,
                                               fontWeight: current
                                                   ? FontWeight.w600
                                                   : FontWeight.w500)),
-                                      const SizedBox(height: 4),
-                                      Text(item.artist ?? '',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                              color: colors.onSurfaceVariant,
-                                              fontSize: 12)),
+                                      if (item.artist?.isNotEmpty == true) ...[
+                                        const SizedBox(height: 3),
+                                        Text(item.artist!,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                                color: colors.onSurfaceVariant,
+                                                fontSize: 12,
+                                                height: 1.3)),
+                                      ],
                                     ])),
-                                if (current)
-                                  Padding(
-                                      padding: const EdgeInsets.only(left: 8),
-                                      child: queue.isPlaying
-                                          ? const PlayingBars()
-                                          : Icon(Icons.pause_rounded,
-                                              color: colors.primary, size: 20)),
                                 IconButton(
                                     tooltip: '移除 ${item.title}',
                                     onPressed: () => actions.removeAt(index),
                                     icon: Icon(Icons.close_rounded,
-                                        color: colors.onSurfaceVariant,
-                                        size: 20)),
+                                        color: colors.onSurfaceVariant
+                                            .withValues(alpha: .65),
+                                        size: 18)),
+                                IconButton(
+                                    tooltip: '更多',
+                                    onPressed: (){
+
+                                    },
+                                    icon: Icon(Icons.more_vert,
+                                        color: colors.onSurfaceVariant
+                                            .withValues(alpha: .65),
+                                        size: 18)),
                               ]),
                             ),
                           ),

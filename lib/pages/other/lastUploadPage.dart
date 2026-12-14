@@ -1,5 +1,5 @@
 import 'package:audio_service/audio_service.dart';
-import 'package:transientmobile/components/music/playing_bars.dart';
+import 'package:transientmobile/components/music/song_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:transientmobile/extensions/customColors.dart';
@@ -13,7 +13,6 @@ import '../../components/render/widgetRender.dart';
 import '../../hooks/useStore.dart';
 import '../../models/comModels.dart';
 import '../../store/index.dart';
-import '../../utils/NetImage.dart';
 import '../../utils/reqUrl.dart';
 
 class LastUploadPage extends ConsumerStatefulWidget {
@@ -86,6 +85,9 @@ class _LastUploadPageState extends ConsumerState<LastUploadPage> {
             itemBuilder: (context, item, index) {
               bool isPlaying = item.id.toString() == curId && musP.isPlaying;
               return ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                minTileHeight: 64,
+                minVerticalPadding: 10,
                 onTap: () {
                   dispatch.addMusOne(MediaItem(
                     id: item.id.toString(),
@@ -115,22 +117,9 @@ class _LastUploadPageState extends ConsumerState<LastUploadPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                leading: SizedBox(
-                  width: 50,
-                  height: 50,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: NetImage(
-                      url: scaleSizeUrlEmpty(item.imgUrl ?? item.payload?.imgUrl) ?? "",
-                      cache: true,
-                      width: 50,
-                      height: 50,
-                      loadingWidget: (ctx, str) => const Padding(
-                        padding: EdgeInsets.all(15),
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    ),
-                  ),
+                leading: SongCover(
+                  url: scaleSizeUrlEmpty(item.imgUrl ?? item.payload?.imgUrl),
+                  playing: isPlaying,
                 ),
                 subtitle: renderSingers(item.payload, onTap: (id) {
                   print(id);
@@ -142,9 +131,7 @@ class _LastUploadPageState extends ConsumerState<LastUploadPage> {
                         onPressed: () {}, icon: Icon(Icons.favorite_border)),
                     IconButton(
                         onPressed: () {},
-                        icon: isPlaying
-                            ? const PlayingBars()
-                            : const Icon(Icons.more_vert)),
+                        icon: const Icon(Icons.more_vert)),
                   ],
                 ),
               );

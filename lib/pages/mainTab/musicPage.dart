@@ -1,4 +1,4 @@
-import 'package:transientmobile/components/music/playing_bars.dart';
+import 'package:transientmobile/components/music/song_cover.dart';
 import 'package:flutter/material.dart';
 
 import 'package:audio_service/audio_service.dart';
@@ -10,7 +10,6 @@ import '../../components/music/play_all.dart';
 import '../../models/req/recent_up_entity.dart';
 import '../../models/comModels.dart';
 import '../../store/index.dart';
-import '../../utils/NetImage.dart';
 import '../../utils/reqUrl.dart';
 
 class MusicPage extends ConsumerStatefulWidget {
@@ -153,8 +152,6 @@ class _LibrarySong extends ConsumerWidget {
         .where((name) => name.isNotEmpty)
         .join('、');
     final cover = scaleSizeUrlEmpty(item.imgUrl ?? item.payload?.imgUrl) ?? '';
-    final fallback =
-        Icon(Icons.music_note_rounded, color: colors.onSurfaceVariant);
     // Keep the two decorative icons outside the playback hit area.
     return Container(
       decoration: BoxDecoration(
@@ -168,7 +165,8 @@ class _LibrarySong extends ConsumerWidget {
           horizontalTitleGap: 12,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          minTileHeight: 72,
+          minTileHeight: 64,
+          minVerticalPadding: 10,
           onTap: () => ref.read(musPlayProvider.notifier).addMusOne(MediaItem(
                 id: item.id.toString(),
                 title: item.name,
@@ -178,22 +176,7 @@ class _LibrarySong extends ConsumerWidget {
                 artUri: Uri.parse(cover),
                 extras: <String, dynamic>{'albumId': '', 'singers': []},
               )),
-          leading: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox.square(
-                dimension: 50,
-                child: ColoredBox(
-                  color: colors.surfaceContainerHighest,
-                  child: cover.isEmpty
-                      ? fallback
-                      : NetImage(
-                          url: cover,
-                          cache: true,
-                          fit: BoxFit.cover,
-                          loadingWidget: (_, __) => fallback,
-                          errorWidget: (_, __, ___) => fallback),
-                )),
-          ),
+          leading: SongCover(url: cover, playing: playing),
           title: Text(item.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -212,16 +195,9 @@ class _LibrarySong extends ConsumerWidget {
         IconTheme(
           data: IconThemeData(
               size: 20, color: colors.onSurfaceVariant.withValues(alpha: .8)),
-          child: Row(children: [
-            const SizedBox(
-                width: 36, child: Icon(Icons.favorite_border_rounded)),
-            SizedBox(
-                width: 36,
-                child: Center(
-                  child: playing
-                      ? const PlayingBars()
-                      : const Icon(Icons.more_horiz_rounded),
-                )),
+          child: const Row(children: [
+            SizedBox(width: 36, child: Icon(Icons.favorite_border_rounded)),
+            SizedBox(width: 36, child: Icon(Icons.more_horiz_rounded)),
           ]),
         ),
       ]),

@@ -1,4 +1,4 @@
-import 'package:transientmobile/components/music/playing_bars.dart';
+import 'package:transientmobile/components/music/song_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/search_result.dart';
@@ -9,7 +9,7 @@ import '../../utils/reqUrl.dart';
 
 class SearchArtwork extends StatelessWidget {
   const SearchArtwork(
-      {super.key, required this.entry, required this.kind, this.size = 52});
+      {super.key, required this.entry, required this.kind, this.size = 48});
   final SearchEntry entry;
   final SearchKind kind;
   final double size;
@@ -94,8 +94,11 @@ class SearchSongTile extends ConsumerWidget {
       if (album != null && album != entry.subtitle) album
     ].where((s) => s.isNotEmpty).join(' · ');
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: SearchArtwork(entry: entry, kind: SearchKind.songs),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      minTileHeight: 64,
+      minVerticalPadding: 10,
+      leading: SongCover(
+          url: replaceSizeUrl(entry.image, size: 160), playing: playing),
       title: Text(entry.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -109,7 +112,7 @@ class SearchSongTile extends ConsumerWidget {
       trailing: PopupMenuButton<String>(
         tooltip: '歌曲操作',
         onSelected: (action) => _act(context, ref, action),
-        icon: playing ? const PlayingBars() : const Icon(Icons.more_horiz),
+        icon: const Icon(Icons.more_horiz),
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'play', child: Text('播放 / 暂停')),
           PopupMenuItem(value: 'next', child: Text('下一首播放')),

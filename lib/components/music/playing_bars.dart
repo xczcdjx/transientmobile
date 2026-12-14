@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class PlayingBars extends StatefulWidget {
-  const PlayingBars({super.key});
+  const PlayingBars({super.key, this.color});
+
+  final Color? color;
 
   @override
   State<PlayingBars> createState() => _PlayingBarsState();
@@ -36,8 +38,8 @@ class _PlayingBarsState extends State<PlayingBars>
   Widget build(BuildContext context) => RepaintBoundary(
         child: CustomPaint(
           size: const Size.square(20),
-          painter:
-              _BarsPainter(_controller, Theme.of(context).colorScheme.primary),
+          painter: _BarsPainter(_controller,
+              widget.color ?? Theme.of(context).colorScheme.primary),
         ),
       );
 }

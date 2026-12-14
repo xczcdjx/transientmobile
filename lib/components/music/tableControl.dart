@@ -9,6 +9,7 @@ import '../../models/store/mus_play_state.dart';
 import '../../styles/app_glass.dart';
 import '../../store/index.dart';
 import '../../utils/AudioHandler.dart';
+import 'play_mode_button.dart';
 
 class TableControl extends ConsumerWidget {
   const TableControl(
@@ -28,7 +29,6 @@ class TableControl extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(musPlayProvider.select((s) => s.mode));
     final colors = Theme.of(context).colorScheme;
     final accent = colors.primary;
     final dark = colors.brightness == Brightness.dark;
@@ -84,13 +84,15 @@ class TableControl extends ConsumerWidget {
             return Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                button(
-                  icon: mode.icon,
-                  label: mode.label,
-                  size: secondarySize,
-                  secondary: true,
-                  active: mode != PlayMode.sequence,
-                  onTap: () => ref.read(musPlayProvider.notifier).cycleMode(),
+                PlayModeButton(
+                  builder: (mode, onPressed) => button(
+                    icon: mode.icon,
+                    label: mode.label,
+                    size: secondarySize,
+                    secondary: true,
+                    active: mode != PlayMode.sequence,
+                    onTap: onPressed,
+                  ),
                 ),
                 button(
                     icon: Icons.skip_previous_rounded,

@@ -9,6 +9,7 @@ import '../../models/store/mus_play_state.dart';
 import '../../styles/app_glass.dart';
 import '../../store/index.dart';
 import '../../utils/AudioHandler.dart';
+import 'play_mode_button.dart';
 
 /// Shared by cover, lyrics and wide layouts; transport behavior stays in the store.
 class ComControlBtn extends ConsumerWidget {
@@ -33,7 +34,6 @@ class ComControlBtn extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(musPlayProvider.select((s) => s.mode));
     final colors = Theme.of(context).colorScheme;
     final accent = colors.primary;
     final dark = colors.brightness == Brightness.dark;
@@ -124,13 +124,15 @@ class ComControlBtn extends ConsumerWidget {
               );
             }
 
-            final modeButton = button(
-              icon: mode.icon,
-              label: mode.label,
-              size: secondarySize,
-              secondary: true,
-              active: mode != PlayMode.sequence,
-              onTap: () => ref.read(musPlayProvider.notifier).cycleMode(),
+            final modeButton = PlayModeButton(
+              builder: (mode, onPressed) => button(
+                icon: mode.icon,
+                label: mode.label,
+                size: secondarySize,
+                secondary: true,
+                active: mode != PlayMode.sequence,
+                onTap: onPressed,
+              ),
             );
             final transport = <Widget>[
               button(

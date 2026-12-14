@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transientmobile/service/play_list_controller.dart';
 import 'package:transientmobile/music/playMainList.dart';
+import 'package:transientmobile/components/music/song_cover.dart';
+import 'package:transientmobile/models/store/mus_play_state.dart';
 import 'package:transientmobile/music/queue_playback_indicators.dart';
 import 'package:transientmobile/service/mus_player_controller.dart';
 import 'package:transientmobile/store/index.dart';
@@ -39,6 +41,25 @@ void main() {
     player.positions.add(const Duration(seconds: 5));
     await tick();
     expect(progress(), .5);
+    final covers = find.byType(SongCover);
+    expect(
+        tester.getTopLeft(covers.last).dy - tester.getTopLeft(covers.first).dy,
+        62);
+    for (final mode in [PlayMode.random, PlayMode.single, PlayMode.sequence]) {
+      final currentMode = slice.state.mode;
+
+      await tester.tap(find.byIcon(currentMode.icon));
+      await tick();
+      expect(slice.state.mode, mode);
+      final subtitle = find.text('2 首歌曲 · ${mode.label}');
+      expect(tester.getTopLeft(subtitle).dy,
+          greaterThan(tester.getBottomLeft(find.text('播放列表')).dy));
+      expect(find.byIcon(mode.icon), findsOneWidget);
+      expect(slice.state.curSong?.id, 'a');
+      expect(slice.state.isPlaying, isTrue);
+      expect(progress(), .5);
+      expect(player.urls, hasLength(1));
+    }
     player.durations.add(const Duration(seconds: 20));
     await tick();
     expect(progress(), .25);
@@ -129,6 +150,10 @@ void main() {
       (tester) async {
     final handler = AudioPlayerHandlerImpl(player: TestPlayer());
     final slice = MusPlaySlice(handler);
+    tester.view.physicalSize = const Size(320, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await slice.setQueue([track('a')], autoPlay: false);
     await tester.pumpWidget(ProviderScope(
         overrides: [musPlayProvider.overrideWith((ref) => slice)],
@@ -141,7 +166,7 @@ void main() {
                         child: const Text('open queue')))))));
     await tester.tap(find.text('open queue'));
     await tester.pumpAndSettle();
-    expect(find.text('1 首歌曲'), findsOneWidget);
+    expect(find.text('1 首歌曲 · 顺序播放'), findsOneWidget);
     await tester.tap(find.text('全部清除'));
     await tester.pumpAndSettle();
     expect(find.text('清空播放列表？'), findsOneWidget);
@@ -160,7 +185,7 @@ void main() {
         .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pumpAndSettle();
     expect(find.text('播放列表为空'), findsOneWidget);
-    expect(find.text('0 首歌曲'), findsOneWidget);
+    expect(find.text('0 首歌曲 · 顺序播放'), findsOneWidget);
     await slice.setQueue([track('a'), track('b')]);
     // The playing indicator continuously animates while the queue is open.
     await tester.pump();

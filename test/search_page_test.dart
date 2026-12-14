@@ -3,6 +3,7 @@ import 'package:transientmobile/styles/theme.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:transientmobile/components/music/playing_bars.dart';
+import 'package:transientmobile/components/music/song_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -96,7 +97,13 @@ void main() {
     expect(find.byType(PlayingBars), findsOneWidget);
     expect(container.read(musPlayProvider).curSong?.id, 'detail-song');
     expect(container.read(musPlayProvider).isPlaying, isTrue);
-    await tester.tap(find.byType(PlayingBars));
+    final cover = find.ancestor(
+        of: find.byType(PlayingBars), matching: find.byType(SongCover));
+    expect(tester.getSize(cover), const Size.square(48));
+    final row = find.ancestor(of: cover, matching: find.byType(ListTile));
+    expect(tester.getSize(row).height, inInclusiveRange(60, 66));
+    expect(tester.getCenter(find.byType(PlayingBars)), tester.getCenter(cover));
+    await tester.tap(find.byTooltip('歌曲操作').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('播放 / 暂停'), findsOneWidget);

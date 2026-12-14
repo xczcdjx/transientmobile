@@ -37,8 +37,9 @@ class QueueProgress extends StatelessWidget {
                     color.withValues(alpha: .08),
                     color.withValues(alpha: .2),
                   ]),
-                  border: Border(
-                      right: BorderSide(color: color.withValues(alpha: .55))),
+                  /*border: Border(
+                      right: BorderSide(color: color.withValues(alpha: .55))
+                  ),*/
                 ),
               ),
             );
