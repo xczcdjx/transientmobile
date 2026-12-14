@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:path_provider/path_provider.dart';
+import '../utils/app_log.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/index.dart';
@@ -29,9 +34,25 @@ class AudioHandlerService {
   Future<void> init(ProviderContainer container) =>
       _initialization ??= _initialize(container);
 
+  // iOS audio_service uses UIImage(contentsOfFile:), so it needs a real file.
+  Future<Uri?> _iosNotificationLogo() async {
+    if (kIsWeb || !Platform.isIOS) return null;
+    try {
+      final data = await rootBundle.load('assets/images/logo.png');
+      final directory = await getApplicationSupportDirectory();
+      final file = File('${directory.path}/notification-logo.png');
+      await file.writeAsBytes(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+      return file.uri;
+    } catch (error, stack) {
+      AppLog.warning('无法加载 iOS 播控默认封面', error, stack);
+      return null;
+    }
+  }
+
   Future<void> _initialize(ProviderContainer container) async {
+    final logo = await _iosNotificationLogo();
     _handler = await AudioService.init(
-      builder: () => AudioPlayerHandlerImpl(),
+      builder: () => AudioPlayerHandlerImpl(notificationLogo: logo),
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'com.ryanheise.myapp.channel.audio',
         androidNotificationChannelName: 'Audio playback',

@@ -211,6 +211,30 @@ void main() {
     await handler.dispose();
   });
 
+  test('iOS 缺图时发布本地 Logo，切回网络图时保留下载地址和请求头', () async {
+    final logo = Uri.file('/Application Support/notification-logo.png');
+    final player = TestPlayer();
+    final handler = AudioPlayerHandlerImpl(player: player, notificationLogo: logo);
+    addTearDown(handler.dispose);
+    final cover = Uri.parse('https://p1.music.126.net/example/cover.jpg');
+    await handler.playMediaItem(track('a').copyWith(artUri: cover));
+    for (final uri in [null, Uri.parse(''), Uri.parse('/missing.png')]) {
+      await handler.playMediaItem(track('b').copyWith(artUri: uri));
+      handler.updateNotificationLyric('b', '新歌词');
+      player.durations.add(const Duration(seconds: 20));
+      final display = handler.mediaItem.value!;
+      expect(display.artUri, logo);
+      expect(display.extras!['artCacheFile'], logo.toFilePath());
+      expect((await handler.currentItemStream.first)!.artUri, uri);
+    }
+    await handler.playMediaItem(track('c').copyWith(artUri: cover));
+    final display = handler.mediaItem.value!;
+    expect(display.artUri, cover);
+    expect(display.extras!['artCacheFile'], logo.toFilePath());
+    expect(display.artHeaders?['User-Agent'], 'Mozilla/5.0');
+    expect(display.extras!['musUrl'], 'https://example.com/c.mp3');
+  });
+
   test('system artwork retains CDN headers across lyric and duration updates',
       () async {
     final player = TestPlayer();

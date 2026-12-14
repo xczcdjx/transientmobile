@@ -8,7 +8,13 @@ import '../service/just_audio_playback.dart';
 
 /// Owns the player and system media state; queue decisions belong to MusPlaySlice.
 class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
-  AudioPlayerHandlerImpl({AudioPlayer? player, Stream<dynamic>? bufferEvents})
+  final Uri? notificationLogo;
+
+  AudioPlayerHandlerImpl({
+    AudioPlayer? player,
+    Stream<dynamic>? bufferEvents,
+    this.notificationLogo,
+  })
       : _audioPlayer = player ?? JustAudioPlayback() {
     _subscriptions.add(_audioPlayer.onPlayerStateChanged
         .listen(_onPlayerState, onError: _onError));
@@ -387,9 +393,22 @@ class AudioPlayerHandlerImpl extends BaseAudioHandler with SeekHandler {
       extras: {
         ...?item.extras,
         'isFavorite': isFavorite?.call(item.id) ?? false,
+        // iOS reads this path until audio_service replaces it with downloaded art.
+        if (notificationLogo != null) 'artCacheFile': notificationLogo!.toFilePath(),
       },
     );
-    mediaItem.add(withArtworkHeaders(display, domain: resolveStaticDomain?.call()));
+    final notification = withArtworkHeaders(display, domain: resolveStaticDomain?.call());
+    final logo = notificationLogo;
+    if (logo == null) {
+      mediaItem.add(notification);
+      return;
+    }
+    final art = notification.artUri;
+    if (art == null || !art.hasScheme) {
+      mediaItem.add(notification.copyWith(artUri: logo));
+    } else {
+      mediaItem.add(notification);
+    }
   }
 
   void updateNotificationLyric(String id, String? line) {
