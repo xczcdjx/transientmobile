@@ -6,6 +6,13 @@ import '../models/search_result.dart';
 final searchRepositoryProvider =
     Provider<SearchRepository>((ref) => SearchRepository());
 
+final songDetailsProvider =
+    FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, id) {
+  final token = CancelToken();
+  ref.onDispose(() => token.cancel());
+  return ref.watch(searchRepositoryProvider).songDetails(id, token);
+});
+
 class SearchRepository {
   SearchRepository({Dio? dio}) : _dio = dio ?? Http().dio;
   final Dio _dio;
@@ -33,6 +40,12 @@ class SearchRepository {
             'pageSize': hints ? (kind == SearchKind.songs ? 5 : 3) : 20
           },
           token));
+
+  Future<Map<String, dynamic>> songDetails(String id, CancelToken token) async {
+    final data = await _get(
+        '${ExploreU.musdetail}/${Uri.encodeComponent(id)}', const {}, token);
+    return searchMap(data['musicDetail']);
+  }
 
   Future<CatalogDetail> detail(
       SearchKind kind, SearchEntry entry, int page, CancelToken token) async {

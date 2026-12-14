@@ -15,6 +15,7 @@ import '../store/index.dart';
 import '../styles/app_glass.dart';
 import '../utils/NetImage.dart';
 import 'steerLyricWidget.dart';
+import 'song_info.dart';
 
 class MusScreen extends ConsumerWidget {
   const MusScreen({super.key, required this.onImageTap, this.onFavorite});
@@ -76,27 +77,7 @@ class MusScreen extends ConsumerWidget {
                       Padding(
                           padding: const EdgeInsets.fromLTRB(22, 8, 18, 6),
                           child: Row(children: [
-                            Expanded(
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                  Text(song.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          color: colors.onSurface,
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w700)),
-                                  const SizedBox(height: 3),
-                                  Text(song.artist ?? '',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          color: colors.onSurface
-                                              .withValues(alpha: .7),
-                                          fontSize: 15)),
-                                ])),
+                            Expanded(child: SongInfo(song: song)),
                             const SizedBox(width: 8),
                             GlassButton(
                                 width: 44,

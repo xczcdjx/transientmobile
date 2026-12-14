@@ -254,8 +254,8 @@ class ComControlBtn extends ConsumerWidget {
               const SizedBox(height: 10),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 button(
-                    icon: Icons.lyrics_outlined,
-                    label: '查看歌词',
+                    icon: Icons.settings,
+                    label: '设置',
                     size: secondarySize,
                     secondary: true,
                     onTap: openLyrics),

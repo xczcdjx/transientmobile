@@ -25,6 +25,16 @@ class _Adapter implements HttpClientAdapter {
 }
 
 void main() {
+  test('按歌曲 ID 读取歌曲介绍', () async {
+    final adapter = _Adapter()
+      ..body = '{"code":200,"data":{"musicDetail":{"desc":"作品简介"}}}';
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.com/client'))
+      ..httpClientAdapter = adapter;
+    final detail =
+        await SearchRepository(dio: dio).songDetails('42', CancelToken());
+    expect(adapter.request?.path, '/explore/musDetail/42');
+    expect(detail['desc'], '作品简介');
+  });
   test(
       'search maps ES raw data into playable metadata and sends typed pagination',
       () async {
