@@ -52,24 +52,30 @@ class MusicPlaybackSource {
         _ => quality,
       };
 
-  String get description {
+  String? get sizeLabel {
     final bytes = num.tryParse(size);
-    return [
-      if (format.isNotEmpty) format.toUpperCase(),
-      if (codec?.isNotEmpty == true &&
-          codec!.toLowerCase() != format.toLowerCase())
-        codec!.toUpperCase(),
-      if (bitrate != null && bitrate! > 0) '${_format(bitrate! / 1000)} kbps',
-      if (sampleRate != null && sampleRate! > 0)
-        '${_format(sampleRate! / 1000)} kHz',
-      if (bitDepth != null && bitDepth! > 0) '$bitDepth bit',
-      if (channels != null && channels! > 0) '$channels 声道',
-      if (bytes != null && bytes > 0)
-        bytes >= 1024 * 1024
-            ? '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB'
-            : '${(bytes / 1024).toStringAsFixed(1)} KB',
-    ].join(' · ');
+    if (bytes == null || bytes <= 0) return null;
+    return bytes >= 1024 * 1024
+        ? '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB'
+        : '${(bytes / 1024).toStringAsFixed(1)} KB';
   }
+
+  List<String> get audioSpecs => [
+        if (bitrate != null && bitrate! > 0) '${_format(bitrate! / 1000)} kbps',
+        if (sampleRate != null && sampleRate! > 0)
+          '${_format(sampleRate! / 1000)} kHz',
+        if (bitDepth != null && bitDepth! > 0) '$bitDepth bit',
+        if (channels != null && channels! > 0) '$channels 声道',
+      ];
+
+  String get description => [
+        if (format.isNotEmpty) format.toUpperCase(),
+        if (codec?.isNotEmpty == true &&
+            codec!.toLowerCase() != format.toLowerCase())
+          codec!.toUpperCase(),
+        ...audioSpecs,
+        if (sizeLabel case final size?) size,
+      ].join(' · ');
 
   static String _format(num value) => value == value.roundToDouble()
       ? value.toInt().toString()

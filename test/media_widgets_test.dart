@@ -10,7 +10,8 @@ import 'package:transientmobile/store/index.dart';
 import 'package:transientmobile/utils/AudioHandler.dart';
 import 'package:transientmobile/utils/NetImage.dart';
 import 'audio_handler_test.dart' show TestPlayer;
-import 'playback_sources_test.dart' show high, lossless;
+import 'package:transientmobile/models/music_playback_source.dart';
+import 'playback_sources_test.dart' show lossless;
 
 class _Config extends SysConfigSlice {
   _Config(String domain) {
@@ -96,6 +97,21 @@ void main() {
 
   testWidgets('quality sheet shows formats and changes quality while paused',
       (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const high = MusicPlaybackSource(
+      id: '1',
+      quality: 'high',
+      format: 'mp3',
+      musUrl: '/mediaMus/a.mp3',
+      bitrate: 320000,
+      sampleRate: 48000,
+      channels: 2,
+      size: '13316915',
+      codec: 'MPEG 1 Layer 3',
+    );
     final handler = AudioPlayerHandlerImpl(player: TestPlayer());
     final slice = MusPlaySlice(handler);
     await slice
@@ -115,12 +131,27 @@ void main() {
     ]);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: Scaffold(body: QualitySelector())),
+      child: MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.4)),
+          child: child!,
+        ),
+        home: const Scaffold(body: QualitySelector()),
+      ),
     ));
     await tester.tap(find.text('高品质'));
     await tester.pumpAndSettle();
     expect(find.text('当前歌曲音质'), findsOneWidget);
     expect(find.text('FLAC'), findsOneWidget);
+    expect(find.text('MP3'), findsOneWidget);
+    expect(find.text('MPEG 1 LAYER 3'), findsNothing);
+    expect(find.text('12.7 MB'), findsOneWidget);
+    expect(find.text('320 kbps'), findsOneWidget);
+    expect(find.text('48 kHz'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    await tester.ensureVisible(find.text('无损'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('无损'));
     await tester
         .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
