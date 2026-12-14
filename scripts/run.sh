@@ -46,3 +46,5 @@ Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "bu
   --split-debug-info=build/symbols/linux
 # 压缩为便携 tar.gz（x64）；ARM64 对应目录为 arm64
 tar -czf build/linux/Transient-Music-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+
+docker compose run --rm --build build-linux

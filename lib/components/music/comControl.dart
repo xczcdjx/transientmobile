@@ -16,12 +16,14 @@ class ComControlBtn extends ConsumerWidget {
     super.key,
     this.openPlayList,
     this.compact = false,
+    this.openLyrics,
     this.immersive = false,
     this.mainAxisAlignment = MainAxisAlignment.spaceBetween,
   });
 
   final AudioPlayerHandlerImpl audioHandler;
   final VoidCallback? openPlayList;
+  final VoidCallback? openLyrics;
   final bool compact;
   final bool immersive;
   final MainAxisAlignment mainAxisAlignment;
@@ -51,22 +53,29 @@ class ComControlBtn extends ConsumerWidget {
                   ? const EdgeInsets.fromLTRB(12, 4, 12, 8)
                   : const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: LayoutBuilder(builder: (context, constraints) {
+            final split = openLyrics != null;
             final narrow = constraints.maxWidth < 340;
-            final secondarySize = compact
-                ? 36.0
-                : narrow
-                    ? 44.0
-                    : 50.0;
-            final skipSize = compact
-                ? 40.0
-                : narrow
-                    ? 52.0
-                    : 58.0;
-            final playSize = compact
-                ? 54.0
-                : narrow
-                    ? 72.0
-                    : 82.0;
+            final secondarySize = split
+                ? 44.0
+                : compact
+                    ? 36.0
+                    : narrow
+                        ? 44.0
+                        : 50.0;
+            final skipSize = split
+                ? 50.0
+                : compact
+                    ? 40.0
+                    : narrow
+                        ? 52.0
+                        : 58.0;
+            final playSize = split
+                ? 66.0
+                : compact
+                    ? 54.0
+                    : narrow
+                        ? 72.0
+                        : 82.0;
             Widget button(
                 {required IconData icon,
                 required String label,
@@ -74,6 +83,13 @@ class ComControlBtn extends ConsumerWidget {
                 required double size,
                 bool active = false,
                 bool secondary = false}) {
+              if (split && secondary) {
+                return IconButton(
+                    tooltip: label,
+                    icon: Icon(icon, size: 23),
+                    color: active ? accent : ink.withValues(alpha: .78),
+                    onPressed: onTap);
+              }
               if (immersive) {
                 return IconButton(
                   tooltip: label,
@@ -104,129 +120,158 @@ class ComControlBtn extends ConsumerWidget {
               );
             }
 
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                StreamBuilder<AudioServiceRepeatMode>(
-                  initialData: audioHandler.playbackState.value.repeatMode,
-                  stream: audioHandler.playbackState
-                      .map((s) => s.repeatMode)
-                      .distinct(),
-                  builder: (context, snapshot) {
-                    final mode = snapshot.data ?? AudioServiceRepeatMode.none;
-                    const cycle = [
-                      AudioServiceRepeatMode.none,
-                      AudioServiceRepeatMode.all,
-                      AudioServiceRepeatMode.one
-                    ];
-                    final label = switch (mode) {
-                      AudioServiceRepeatMode.one => '单曲循环',
-                      AudioServiceRepeatMode.all => '列表循环',
-                      _ => '顺序播放',
-                    };
-                    return button(
-                      icon: mode == AudioServiceRepeatMode.one
-                          ? Icons.repeat_one_rounded
-                          : Icons.repeat_rounded,
+            final repeat = StreamBuilder<AudioServiceRepeatMode>(
+              initialData: audioHandler.playbackState.value.repeatMode,
+              stream: audioHandler.playbackState
+                  .map((s) => s.repeatMode)
+                  .distinct(),
+              builder: (context, snapshot) {
+                final mode = snapshot.data ?? AudioServiceRepeatMode.none;
+                const cycle = [
+                  AudioServiceRepeatMode.none,
+                  AudioServiceRepeatMode.all,
+                  AudioServiceRepeatMode.one
+                ];
+                final label = switch (mode) {
+                  AudioServiceRepeatMode.one => '单曲循环',
+                  AudioServiceRepeatMode.all => '列表循环',
+                  _ => '顺序播放',
+                };
+                return button(
+                  icon: mode == AudioServiceRepeatMode.one
+                      ? Icons.repeat_one_rounded
+                      : Icons.repeat_rounded,
+                  label: label,
+                  size: secondarySize,
+                  secondary: true,
+                  active: mode != AudioServiceRepeatMode.none,
+                  onTap: () => audioHandler.setRepeatMode(
+                      cycle[(cycle.indexOf(mode) + 1) % cycle.length]),
+                );
+              },
+            );
+            final transport = <Widget>[
+              button(
+                  icon: Icons.skip_previous_rounded,
+                  label: '上一首',
+                  size: skipSize,
+                  onTap: () => ref.read(musPlayProvider.notifier).previous()),
+              StreamBuilder<PlaybackState>(
+                initialData: audioHandler.playbackState.value,
+                stream: audioHandler.playbackState,
+                builder: (context, snapshot) {
+                  final state = snapshot.data!;
+                  final busy = state.processingState ==
+                          AudioProcessingState.loading ||
+                      state.processingState == AudioProcessingState.buffering;
+                  final label = busy
+                      ? '正在加载'
+                      : state.playing
+                          ? '暂停'
+                          : '播放';
+                  if (immersive) {
+                    return IconButton(
+                      tooltip: label,
+                      constraints:
+                          const BoxConstraints(minWidth: 56, minHeight: 56),
+                      onPressed: busy
+                          ? null
+                          : () {
+                              final actions =
+                                  ref.read(musPlayProvider.notifier);
+                              state.playing ? actions.pause() : actions.play();
+                            },
+                      icon: busy
+                          ? SizedBox(
+                              width: 30,
+                              height: 30,
+                              child: CircularProgressIndicator(
+                                  color: ink, strokeWidth: 2.5))
+                          : Icon(
+                              state.playing
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: ink,
+                              size: compact ? 40 : 56),
+                    );
+                  }
+                  return Tooltip(
+                    message: label,
+                    child: GlassButton.custom(
+                      width: playSize,
+                      height: playSize,
                       label: label,
-                      size: secondarySize,
-                      secondary: true,
-                      active: mode != AudioServiceRepeatMode.none,
-                      onTap: () => audioHandler.setRepeatMode(
-                          cycle[(cycle.indexOf(mode) + 1) % cycle.length]),
-                    );
-                  },
-                ),
+                      enabled: !busy,
+                      quality: AppGlass.quality,
+                      tintColor: dark
+                          ? Colors.white.withValues(alpha: 0.12)
+                          : accent.withValues(alpha: 0.08),
+                      onTap: () {
+                        final actions = ref.read(musPlayProvider.notifier);
+                        state.playing ? actions.pause() : actions.play();
+                      },
+                      child: busy
+                          ? SizedBox(
+                              width: 28,
+                              height: 28,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2.5, color: ink))
+                          : Icon(
+                              state.playing
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              size: compact ? 30 : 40,
+                              color: ink),
+                    ),
+                  );
+                },
+              ),
+              button(
+                  icon: Icons.skip_next_rounded,
+                  label: '下一首',
+                  size: skipSize,
+                  onTap: () => ref.read(musPlayProvider.notifier).next()),
+            ];
+            final queue = button(
+                icon: Icons.queue_music_rounded,
+                label: '播放列表',
+                size: secondarySize,
+                secondary: true,
+                onTap: openPlayList);
+            if (!split) {
+              return Row(
+                  mainAxisAlignment: mainAxisAlignment,
+                  children: [repeat, ...transport, queue]);
+            }
+            final shuffle =
+                ref.watch(musPlayProvider.select((s) => s.isShuffling));
+            return Column(mainAxisSize: MainAxisSize.min, children: [
+              ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 260),
+                  child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: transport)),
+              const SizedBox(height: 10),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 button(
-                    icon: Icons.skip_previous_rounded,
-                    label: '上一首',
-                    size: skipSize,
-                    onTap: () => ref.read(musPlayProvider.notifier).previous()),
-                StreamBuilder<PlaybackState>(
-                  initialData: audioHandler.playbackState.value,
-                  stream: audioHandler.playbackState,
-                  builder: (context, snapshot) {
-                    final state = snapshot.data!;
-                    final busy = state.processingState ==
-                            AudioProcessingState.loading ||
-                        state.processingState == AudioProcessingState.buffering;
-                    final label = busy
-                        ? '正在加载'
-                        : state.playing
-                            ? '暂停'
-                            : '播放';
-                    if (immersive) {
-                      return IconButton(
-                        tooltip: label,
-                        constraints:
-                            const BoxConstraints(minWidth: 56, minHeight: 56),
-                        onPressed: busy
-                            ? null
-                            : () {
-                                final actions =
-                                    ref.read(musPlayProvider.notifier);
-                                state.playing
-                                    ? actions.pause()
-                                    : actions.play();
-                              },
-                        icon: busy
-                            ? SizedBox(
-                                width: 30,
-                                height: 30,
-                                child: CircularProgressIndicator(
-                                    color: ink, strokeWidth: 2.5))
-                            : Icon(
-                                state.playing
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
-                                color: ink,
-                                size: compact ? 40 : 56),
-                      );
-                    }
-                    return Tooltip(
-                      message: label,
-                      child: GlassButton.custom(
-                        width: playSize,
-                        height: playSize,
-                        label: label,
-                        enabled: !busy,
-                        quality: AppGlass.quality,
-                        tintColor: dark
-                            ? Colors.white.withValues(alpha: 0.12)
-                            : accent.withValues(alpha: 0.08),
-                        onTap: () {
-                          final actions = ref.read(musPlayProvider.notifier);
-                          state.playing ? actions.pause() : actions.play();
-                        },
-                        child: busy
-                            ? SizedBox(
-                                width: 28,
-                                height: 28,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2.5, color: ink))
-                            : Icon(
-                                state.playing
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
-                                size: compact ? 30 : 40,
-                                color: ink),
-                      ),
-                    );
-                  },
-                ),
-                button(
-                    icon: Icons.skip_next_rounded,
-                    label: '下一首',
-                    size: skipSize,
-                    onTap: () => ref.read(musPlayProvider.notifier).next()),
-                button(
-                    icon: Icons.queue_music_rounded,
-                    label: '播放列表',
+                    icon: Icons.lyrics_outlined,
+                    label: '查看歌词',
                     size: secondarySize,
                     secondary: true,
-                    onTap: openPlayList),
-              ],
-            );
+                    onTap: openLyrics),
+                repeat,
+                button(
+                    icon: Icons.shuffle_rounded,
+                    label: '随机播放',
+                    size: secondarySize,
+                    secondary: true,
+                    active: shuffle,
+                    onTap: () => audioHandler.setShuffleMode(shuffle
+                        ? AudioServiceShuffleMode.none
+                        : AudioServiceShuffleMode.all)),
+                queue,
+              ]),
+            ]);
           }),
         ),
       ),

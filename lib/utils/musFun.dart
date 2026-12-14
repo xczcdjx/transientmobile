@@ -27,6 +27,11 @@ class LrcParser {
   }
 
   String? getByTime(double seconds) {
+    final index = indexAt(seconds);
+    return index < 0 ? null : _lines[index]['lrc'] as String;
+  }
+
+  int indexAt(double seconds) {
     var low = 0;
     var high = _lines.length - 1;
     var index = -1;
@@ -39,7 +44,7 @@ class LrcParser {
         high = middle - 1;
       }
     }
-    return index < 0 ? null : _lines[index]['lrc'] as String;
+    return index;
   }
 
   List<Map<String, dynamic>> get lines => _lines;

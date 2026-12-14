@@ -8,14 +8,50 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../store/index.dart';
 
 // 粒子歌词组件
-/// Cover 页只订阅当前一句，不随每次播放进度更新重建粒子场。
+/// 只在当前句或下句变化时重建，重复歌词按时间定位。
 class SteerLyricWidget extends ConsumerWidget {
   const SteerLyricWidget({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ParticleLyricText(
-        text: ref.watch(musProvider.select((s) => s.currentLyric)));
+    final lyrics = ref.watch(musProvider.notifier);
+    final (current, next) = ref.watch(musProvider.select((state) {
+      final parser = lyrics.lrc;
+      if (parser == null || parser.lines.isEmpty) {
+        return (state.currentLyric, '');
+      }
+      final index = parser.indexAt(state.position.inMilliseconds / 1000);
+      final line = index < 0 ? '' : parser.lines[index]['lrc'] as String;
+      final upcoming = index + 1 < parser.lines.length
+          ? parser.lines[index + 1]['lrc'] as String
+          : '';
+      return (line.isEmpty ? '•••' : line, upcoming);
+    }));
+    return SizedBox(
+        height: 68,
+        child: Stack(children: [
+          Positioned.fill(
+              bottom: next.isEmpty ? 0 : 14,
+              child: ParticleLyricText(text: current)),
+          if (next.isNotEmpty)
+            Positioned(
+                left: 22,
+                right: 22,
+                bottom: 0,
+                height: 26,
+                child: Center(
+                  child: Text(next,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 13,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: .58))),
+                )),
+        ]));
   }
 }
 
