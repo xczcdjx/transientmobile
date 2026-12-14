@@ -4,7 +4,7 @@ import '../utils/app_log.dart';
 import 'package:rxdart/rxdart.dart';
 import '../models/store/music_state.dart';
 import '../utils/musFun.dart';
-
+// 歌词控制
 /// Owns lyric loading independently of whether the player UI is mounted.
 class AudioLyricsController {
   AudioLyricsController({

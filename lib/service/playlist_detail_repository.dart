@@ -11,19 +11,23 @@ class PlaylistDetailRepository {
   PlaylistDetailRepository({Dio? dio}) : _dio = dio ?? Http().dio;
   final Dio _dio;
 
-  Future<PlaylistDetailPageEntity> page(
-      PlaylistDetailRequest request, CancelToken token) async {
+  static String pathFor(PlaylistDetailRequest request) {
     if (request.kind != PlaylistDetailKind.liked &&
         (request.id == null || request.id!.isEmpty)) {
       throw ArgumentError('歌单 ID 不能为空');
     }
-    final path = switch (request.kind) {
+    return switch (request.kind) {
       PlaylistDetailKind.liked => MineU.favorite,
       PlaylistDetailKind.created =>
         '${MusicU.musList}/${Uri.encodeComponent(request.id!)}',
       PlaylistDetailKind.saved =>
         '${ExploreU.musListdetail}/${Uri.encodeComponent(request.id!)}',
     };
+  }
+
+  Future<PlaylistDetailPageEntity> page(
+      PlaylistDetailRequest request, CancelToken token) async {
+    final path = pathFor(request);
     final response = await _dio.get<dynamic>(path,
         queryParameters: request.toJson(), cancelToken: token);
     final body = searchMap(response.data);

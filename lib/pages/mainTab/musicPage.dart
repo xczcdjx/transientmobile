@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../../api/index.dart';
-import '../../components/common/PagedListView.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../api/index.dart';
+import '../../components/common/PagedListView.dart';
+import '../../components/music/play_all.dart';
 import '../../models/req/recent_up_entity.dart';
 import '../../models/comModels.dart';
 import '../../store/index.dart';
 import '../../utils/NetImage.dart';
 import '../../utils/reqUrl.dart';
 
-class MusicPage extends StatelessWidget {
+class MusicPage extends ConsumerStatefulWidget {
   const MusicPage({super.key, this.fetchPage = _fetchRecent});
 
   final FetchPage<RecentUpEntity> fetchPage;
@@ -29,37 +31,60 @@ class MusicPage extends StatelessWidget {
   }
 
   @override
+  ConsumerState<MusicPage> createState() => _MusicPageState();
+}
+
+class _MusicPageState extends ConsumerState<MusicPage> {
+  int _total = 0;
+  bool _loadingQueue = false;
+
+  Future<PageResult<RecentUpEntity>> _fetchPage(int page, int size) async {
+    final result = await widget.fetchPage(page, size);
+    if (mounted && result.total != _total) {
+      setState(() => _total = result.total);
+    }
+    return result;
+  }
+
+  Future<void> _playAll() async {
+    setState(() => _loadingQueue = true);
+    try {
+      await playAllSongs(context, ref, url: HomeU.recentUp, total: _total);
+    } finally {
+      if (mounted) setState(() => _loadingQueue = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final background = theme.scaffoldBackgroundColor;
     // IndexPage includes the floating player and navigation in this inset.
     final bottom = MediaQuery.paddingOf(context).bottom;
     final header = Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
       child: Wrap(
-          spacing: 10,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text('音乐库',
-                style: theme.textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w700)),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(16)),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                child: Text('最近上新',
-                    style: theme.textTheme.labelMedium
-                        ?.copyWith(color: colors.primary)),
-              ),
-            ),
-          ]),
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          Text('音乐库',
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+          FilledButton.tonalIcon(
+            onPressed: _total > 0 && !_loadingQueue ? _playAll : null,
+            icon: _loadingQueue
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.play_arrow_rounded),
+            label: const Text('播放全部'),
+          ),
+        ],
+      ),
     );
     final list = PagedListView<RecentUpEntity>(
-      fetchPage: fetchPage,
+      fetchPage: _fetchPage,
       pageSize: 15,
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 32),
       itemBuilder: (_, item, index) => _LibrarySong(item: item),

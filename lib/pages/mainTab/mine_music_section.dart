@@ -6,6 +6,8 @@ import '../../api/index.dart';
 import '../../components/popup/action_popover.dart';
 import '../../extensions/customColors.dart';
 import '../../models/search_result.dart';
+import '../../models/music/playlist_detail_entity.dart';
+import '../../components/music/play_all.dart';
 import '../../service/mine_repository.dart';
 import 'mine_library.dart';
 
@@ -186,7 +188,9 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
                           child: MineLibrary(
                             path: MusicU.musList,
                             onOpen: (item) => _openPlaylist(item, saved: false),
-                            onMoreClick: _showPlaylistActions,
+                            onMoreClick: (item, private) =>
+                                _showPlaylistActions(
+                                    item, private, PlaylistDetailKind.created),
                           )),
                       Offstage(
                           offstage: _filter != _MusicFilter.all &&
@@ -196,7 +200,9 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
                             type: '3',
                             saved: true,
                             onOpen: (item) => _openPlaylist(item, saved: true),
-                            onMoreClick: _showPlaylistActions,
+                            onMoreClick: (item, private) =>
+                                _showPlaylistActions(
+                                    item, private, PlaylistDetailKind.saved),
                           )),
                     ]),
             ),
@@ -213,7 +219,8 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
         extra: item);
   }
 
-  Future<void> _showPlaylistActions(SearchEntry item, bool isPrivate) async {
+  Future<void> _showPlaylistActions(
+      SearchEntry item, bool isPrivate, PlaylistDetailKind kind) async {
     final action = await showActionPopover<_PlaylistAction>(
       context: context,
       actions: [
@@ -242,7 +249,12 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
       case _PlaylistAction.download:
         widget.onDownload?.call(item);
       case _PlaylistAction.playAll:
-        widget.onPlayAll?.call(item);
+        if (widget.onPlayAll != null) {
+          widget.onPlayAll!(item);
+        } else {
+          await playPlaylist(context, ref, kind,
+              id: item.id, total: item.musicCount ?? 0);
+        }
       case null:
         break;
     }
@@ -272,7 +284,9 @@ class _MineMusicSectionState extends ConsumerState<MineMusicSection> {
         liked: true,
         entry: data.records.firstOrNull,
         trailing: TextButton(
-            onPressed: () => widget.onPlayLiked?.call(),
+            onPressed: widget.onPlayLiked ??
+                () => playPlaylist(context, ref, PlaylistDetailKind.liked,
+                    total: data.total),
             child: const Text('播放全部')),
       ),
       loading: () => const MinePlaylistRow(

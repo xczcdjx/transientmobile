@@ -1,5 +1,6 @@
 part of '../index.dart';
 
+// 音乐主控
 class MusPlaySlice extends StateNotifier<MusPlayState> {
   final AudioPlayerHandlerImpl handler;
   late final VoidCallback _removeStorageListener;
@@ -80,6 +81,7 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
   }
 
   MediaItem? get curMedia => state.curSong;
+
   // 增删改
   Future<void> addMusOne(MediaItem item) async {
     final list = [...state.playList];
@@ -96,6 +98,7 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
       await playAt(insertIndex);
     }
   }
+
   // ============== 列表管理 ==============
 
   /// 覆盖播放队列；可指定起始 index，并决定是否自动播放
@@ -190,6 +193,25 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
     }
 
     _rebuildShuffleIfNeeded();
+  }
+
+  int _playAllRequest = 0;
+
+  // 播放全部
+  Future<void> playAll({required String url, required int total}) async {
+    final request = ++_playAllRequest;
+    final queue = state.playList;
+    final index = state.curIndex;
+    final list = await ComReq.playAllMusic(url: url, total: total);
+    // 等待期间用户可能已切换歌单或点播了其他歌曲。
+    if (!mounted ||
+        request != _playAllRequest ||
+        !identical(queue, state.playList) ||
+        index != state.curIndex) {
+      return;
+    }
+    if (list.isEmpty) throw const ApiRequestException(message: '暂无可播放的歌曲');
+    await setQueue(list);
   }
 
   // ============== 播放控制（对外 API，UI 只调这些） ==============

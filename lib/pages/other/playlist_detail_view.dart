@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../components/search/search_result_tile.dart';
+import '../../components/music/play_all.dart';
 import '../../models/music/playlist_detail_entity.dart';
 import '../../models/search_result.dart';
 import '../../music/musBotScreen.dart';
@@ -345,7 +346,11 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
             child: Row(children: [
               IconButton.filled(
                   tooltip: '播放全部',
-                  onPressed: widget.onPlayAll,
+                  onPressed: widget.onPlayAll ??
+                      (_page == 0
+                          ? null
+                          : () => playPlaylist(context, ref, widget.kind,
+                              id: widget.entry?.id, total: _total)),
                   icon: const Icon(Icons.play_arrow_rounded, size: 30)),
               const SizedBox(width: 12),
               Expanded(
