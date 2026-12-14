@@ -157,10 +157,19 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
     final user = ref.watch(userProvider).info;
     final title =
         _liked ? '我喜欢的音乐' : _detail?.name ?? widget.entry?.name ?? '歌单';
-    final image = _detail?.imgUrl ??
-        _detail?.imgUrls.firstOrNull ??
-        widget.entry?.image ??
-        (_liked ? _songs.firstOrNull?.image : null);
+    final image = [
+      _detail?.imgUrl,
+      ...?_detail?.imgUrls,
+      widget.entry?.image,
+      if (_liked) _songs.firstOrNull?.image,
+    ].whereType<String>().where((url) => url.trim().isNotEmpty).firstOrNull;
+    final tint = _liked ? const Color(0xffa490a5) : colors.primary;
+    final text = Theme.of(context).textTheme;
+    final playAll = widget.onPlayAll ??
+        (_page == 0
+            ? null
+            : () => playPlaylist(context, ref, widget.kind,
+                id: widget.entry?.id, total: _total));
     final cover =
         SearchEntry(id: widget.entry?.id ?? 'liked', name: title, image: image);
     final owner = _liked || widget.kind == PlaylistDetailKind.created
@@ -180,7 +189,7 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
           top: 0,
           left: 0,
           right: 0,
-          height: 440 + MediaQuery.paddingOf(context).top,
+          height: 360 + MediaQuery.paddingOf(context).top,
           child: IgnorePointer(
             child: Stack(fit: StackFit.expand, children: [
               ClipRect(
@@ -206,8 +215,9 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    context.bg.withValues(alpha: .35),
-                    context.bg.withValues(alpha: .7),
+                    Color.alphaBlend(tint.withValues(alpha: _liked ? .06 : .13),
+                        context.bg.withValues(alpha: .62)),
+                    context.bg.withValues(alpha: .8),
                     context.bg,
                   ],
                 ),
@@ -256,144 +266,150 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
             ),
           ),
           SliverToBoxAdapter(
-              child: Center(
-                  child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 800),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(key: _headerInfoKey, children: [
-                      Stack(alignment: Alignment.center, children: [
-                        SearchArtwork(
-                            entry: cover,
-                            kind: SearchKind.albums,
-                            size: MediaQuery.sizeOf(context).width < 360
-                                ? 96
-                                : 112),
-                        if (_liked)
-                          const Icon(Icons.favorite_rounded,
-                              color: Colors.white, size: 44),
-                      ]),
-                      const SizedBox(width: 18),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(title,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleLarge
-                                    ?.copyWith(fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 12),
-                            if (owner.isNotEmpty)
-                              Row(children: [
-                                SearchArtwork(
-                                    entry: SearchEntry(
-                                        id: 'owner',
-                                        name: owner,
-                                        image: avatar),
-                                    kind: SearchKind.artists,
-                                    size: 24),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                    child: Text(owner,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                            color: colors.onSurfaceVariant))),
-                              ]),
-                            if (isPrivate)
-                              const Padding(
-                                  padding: EdgeInsets.only(top: 8),
-                                  child: Text('私密歌单')),
-                            if (!_liked && _detail?.desc.isNotEmpty == true)
-                              Padding(
-                                  padding: const EdgeInsets.only(top: 10),
-                                  child: Text(_detail!.desc,
-                                      maxLines: 3,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          color: colors.onSurfaceVariant))),
-                          ])),
-                    ]),
-                    const SizedBox(height: 24),
-                    Row(children: [
-                      if (!isPrivate)
-                        Expanded(
-                            child: _action(
-                                Icons.ios_share_rounded, '分享', widget.onShare)),
-                      if (!isPrivate) const SizedBox(width: 8),
-                      Expanded(
-                          child: _action(Icons.chat_bubble_outline_rounded,
-                              '评论', widget.onComment)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: _action(Icons.library_add_outlined, '收藏',
-                              widget.onCollect)),
-                    ]),
-                  ]),
-            ),
-          ))),
-          SliverToBoxAdapter(
-              child: Container(
-            decoration: BoxDecoration(
-                color: colors.surface.withValues(alpha: .65),
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24))),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Row(children: [
-              IconButton.filled(
-                  tooltip: '播放全部',
-                  onPressed: widget.onPlayAll ??
-                      (_page == 0
-                          ? null
-                          : () => playPlaylist(context, ref, widget.kind,
-                              id: widget.entry?.id, total: _total)),
-                  icon: const Icon(Icons.play_arrow_rounded, size: 30)),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: Column(
+            child: Center(
+                child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 800),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 18),
+                child: Column(children: [
+                  Row(key: _headerInfoKey, children: [
+                    _PlaylistCover(entry: cover, liked: _liked),
+                    const SizedBox(width: 16),
+                    Expanded(
+                        child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    Text('播放全部',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
-                    Text(_page == 0 ? '正在加载歌曲…' : '$_total 首歌曲',
-                        style: TextStyle(
-                            color: colors.onSurfaceVariant, fontSize: 12)),
-                  ])),
-              IconButton(
-                  tooltip: '下载',
-                  onPressed: widget.onDownload,
-                  icon: const Icon(Icons.downloading_rounded)),
+                        Text(title,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleLarge?.copyWith(
+                                fontSize: 21,
+                                height: 1.25,
+                                fontWeight: FontWeight.w700)),
+                        if (owner.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Row(children: [
+                            SearchArtwork(
+                                entry: SearchEntry(
+                                    id: 'owner', name: owner, image: avatar),
+                                kind: SearchKind.artists,
+                                size: 22),
+                            const SizedBox(width: 7),
+                            Expanded(
+                                child: Text(owner,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.bodyMedium?.copyWith(
+                                        fontWeight: FontWeight.w500))),
+                          ]),
+                        ],
+                        if (isPrivate) ...[
+                          const SizedBox(height: 8),
+                          Row(children: [
+                            Icon(Icons.lock_outline_rounded,
+                                size: 14, color: colors.onSurfaceVariant),
+                            const SizedBox(width: 4),
+                            Flexible(
+                                child: Text('私密歌单',
+                                    style: text.bodySmall?.copyWith(
+                                        color: colors.onSurfaceVariant))),
+                          ]),
+                        ],
+                        if (!_liked &&
+                            _detail?.desc.trim().isNotEmpty == true) ...[
+                          const SizedBox(height: 8),
+                          Text(_detail!.desc.trim(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall?.copyWith(
+                                  fontSize: 13,
+                                  height: 1.5,
+                                  color: colors.onSurfaceVariant)),
+                        ],
+                      ],
+                    )),
+                  ]),
+                  const SizedBox(height: 18),
+                  Material(
+                    color: colors.onSurface.withValues(alpha: .06),
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: Row(children: [
+                      if (!isPrivate) ...[
+                        _action(Icons.ios_share_rounded, '分享', widget.onShare),
+                        _separator(colors),
+                      ],
+                      _action(Icons.chat_bubble_outline_rounded, '评论',
+                          widget.onComment),
+                      _separator(colors),
+                      _action(
+                          Icons.library_add_outlined, '收藏', widget.onCollect),
+                    ]),
+                  ),
+                ]),
+              ),
+            )),
+          ),
+          DecoratedSliver(
+            decoration: BoxDecoration(
+              color: context.bg,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(26)),
+            ),
+            sliver: SliverMainAxisGroup(slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                  child: Row(children: [
+                    FilledButton.icon(
+                      onPressed: playAll,
+                      icon: const Icon(Icons.play_arrow_rounded, size: 24),
+                      label: const Text('播放全部'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.only(left: 12, right: 18),
+                        textStyle: text.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Text(
+                            _page == 0
+                                ? (_error == null ? '正在加载歌曲…' : '加载失败')
+                                : '$_total 首歌曲',
+                            style: text.bodySmall
+                                ?.copyWith(color: colors.onSurfaceVariant))),
+                    IconButton(
+                        tooltip: '下载',
+                        onPressed: widget.onDownload,
+                        icon: const Icon(Icons.file_download_outlined)),
+                  ]),
+                ),
+              ),
+              SliverList.builder(
+                  itemCount: _songs.length,
+                  itemBuilder: (context, index) =>
+                      SearchSongTile(entry: _songs[index])),
+              SliverToBoxAdapter(
+                  child: Center(
+                      child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: _loading
+                    ? const CircularProgressIndicator(strokeWidth: 2)
+                    : _error != null
+                        ? TextButton.icon(
+                            onPressed: _load,
+                            icon: const Icon(Icons.refresh),
+                            label: Text(_error!))
+                        : _songs.isEmpty
+                            ? const Text('暂无歌曲')
+                            : _hasMore
+                                ? const SizedBox.shrink()
+                                : const Text('已加载全部歌曲'),
+              ))),
+              const SliverToBoxAdapter(child: SizedBox(height: 110)),
             ]),
-          )),
-          SliverList.builder(
-              itemCount: _songs.length,
-              itemBuilder: (context, index) =>
-                  SearchSongTile(entry: _songs[index])),
-          SliverToBoxAdapter(
-              child: Center(
-                  child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: _loading
-                ? const CircularProgressIndicator(strokeWidth: 2)
-                : _error != null
-                    ? TextButton.icon(
-                        onPressed: _load,
-                        icon: const Icon(Icons.refresh),
-                        label: Text(_error!))
-                    : _songs.isEmpty
-                        ? const Text('暂无歌曲')
-                        : _hasMore
-                            ? const SizedBox.shrink()
-                            : const Text('已加载全部歌曲'),
-          ))),
-          const SliverToBoxAdapter(child: SizedBox(height: 110)),
+          ),
         ]),
       ]),
       bottomNavigationBar: SafeArea(
@@ -409,12 +425,82 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
     );
   }
 
+  Widget _separator(ColorScheme colors) => SizedBox(
+      height: 16,
+      child: VerticalDivider(
+          width: 1, color: colors.onSurface.withValues(alpha: .13)));
+
   Widget _action(IconData icon, String label, VoidCallback? callback) =>
-      FilledButton.tonalIcon(
-          onPressed: callback,
-          icon: Icon(icon, size: 18),
-          label: Text(label),
-          style: FilledButton.styleFrom(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 12)));
+      Expanded(
+          child: TextButton.icon(
+        onPressed: callback,
+        icon: Icon(icon, size: 18),
+        label: Text(label),
+        style: TextButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          disabledForegroundColor:
+              Theme.of(context).colorScheme.onSurface.withValues(alpha: .55),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+          shape: const RoundedRectangleBorder(),
+        ),
+      ));
+}
+
+class _PlaylistCover extends StatelessWidget {
+  const _PlaylistCover({required this.entry, required this.liked});
+  final SearchEntry entry;
+  final bool liked;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final size = (MediaQuery.sizeOf(context).width * .29).clamp(92.0, 124.0);
+    final radius = BorderRadius.circular(18);
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withValues(alpha: .18),
+              blurRadius: 18,
+              offset: const Offset(0, 6))
+        ],
+      ),
+      foregroundDecoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: Colors.white.withValues(alpha: .18))),
+      child: Stack(fit: StackFit.expand, children: [
+        if (entry.image != null)
+          SearchArtwork(entry: entry, kind: SearchKind.albums, size: size),
+        if (liked || entry.image == null) ...[
+          DecoratedBox(
+              decoration: BoxDecoration(
+                  gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: liked
+                ? entry.image == null
+                    ? const [
+                        Color(0xffba9ba3),
+                        Color(0xff806e85),
+                        Color(0xff514c65)
+                      ]
+                    : const [
+                        Color(0x45a88491),
+                        Color(0x66473449),
+                        Color(0x80292439)
+                      ]
+                : [colors.primaryContainer, colors.secondaryContainer],
+          ))),
+          Icon(liked ? Icons.favorite_rounded : Icons.queue_music_rounded,
+              size: size * .47,
+              color: liked ? Colors.white : colors.onPrimaryContainer),
+        ],
+      ]),
+    );
+  }
 }

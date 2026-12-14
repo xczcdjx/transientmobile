@@ -30,6 +30,8 @@ class EmptyMiniPlayer extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                 Text('Music',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         color: colors.onSurface, fontWeight: FontWeight.w600)),
                 Text('让音乐陪伴此刻',

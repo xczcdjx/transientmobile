@@ -121,7 +121,12 @@ void main() {
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          theme: buildAppTheme(Brightness.dark, Colors.green),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.4)),
+            child: child!,
+          ),
+          theme: buildAppTheme(Brightness.light, Colors.green),
           home: liked
               ? const LikedMusicPage()
               : const PlaylistDetailPage(
@@ -133,6 +138,14 @@ void main() {
           liked ? PlaylistDetailKind.liked : PlaylistDetailKind.created);
       expect(find.text(liked ? '我喜欢的音乐' : '私有歌单'), findsOneWidget);
       expect(find.text('测试歌曲'), findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byIcon(
+                  liked ? Icons.favorite_rounded : Icons.queue_music_rounded)),
+          findsOneWidget);
+      expect(find.text('1 首歌曲'), findsOneWidget);
+      expect(find.text('播放全部').hitTestable(), findsOneWidget);
       expect(find.text('分享'), liked ? findsOneWidget : findsNothing);
       expect(find.text('私密歌单'), liked ? findsNothing : findsOneWidget);
       expect(tester.takeException(), isNull);
