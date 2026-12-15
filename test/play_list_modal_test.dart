@@ -13,6 +13,51 @@ import 'package:transientmobile/utils/AudioHandler.dart';
 import 'audio_handler_test.dart' show TestPlayer, track;
 
 void main() {
+  testWidgets('long queue can return to top and locate the paused song',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 540);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final handler = AudioPlayerHandlerImpl(player: TestPlayer());
+    final slice = MusPlaySlice(handler);
+    final songs = List.generate(50, (index) => track('$index'));
+    await slice.setQueue(songs, startIndex: 28, autoPlay: false);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [musPlayProvider.overrideWith((ref) => slice)],
+      child: const MaterialApp(home: Scaffold(body: PlayMainList())),
+    ));
+    await tester.pumpAndSettle();
+    final list = find.byType(ListView);
+    final controller = tester.widget<ListView>(list).controller!;
+    final top = find.byTooltip('回到顶部');
+    final locate = find.byTooltip('定位当前歌曲');
+    expect(find.text('Title 28').hitTestable(), findsOneWidget);
+    await tester.tap(top);
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+    expect(find.text('Title 0').hitTestable(), findsOneWidget);
+    await tester.tap(locate);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.byType(QueueProgress)).dy,
+        closeTo(tester.getCenter(list).dy, 2));
+    expect(slice.state.curIndex, 28);
+    expect(slice.state.isPlaying, isFalse);
+    await slice.setQueue(songs, startIndex: 49, autoPlay: false);
+    await tester.pumpAndSettle();
+    await tester.tap(locate);
+    await tester.pumpAndSettle();
+    expect(controller.offset, controller.position.maxScrollExtent);
+    expect(find.text('Title 49').hitTestable(), findsOneWidget);
+    await slice.setQueue([songs.first], autoPlay: false);
+    await tester.pumpAndSettle();
+    expect(top, findsNothing);
+    expect(locate, findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(handler.dispose);
+  });
+
   testWidgets('current row follows position, pause, duration and track changes',
       (tester) async {
     final player = TestPlayer();
