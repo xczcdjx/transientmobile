@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../components/common/back_to_top_button.dart';
 import '../../components/search/search_result_tile.dart';
 import '../../components/music/play_all.dart';
 import '../../models/music/playlist_detail_entity.dart';
@@ -182,9 +183,8 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
         widget.entry?.raw['isPrivate'] == true ||
         widget.entry?.raw['isPrivate'] == 1;
 
-    return Scaffold(
-      extendBody: true,
-      body: Stack(children: [
+    final content = Stack(
+      children: [
         Positioned(
           top: 0,
           left: 0,
@@ -411,7 +411,11 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
             ]),
           ),
         ]),
-      ]),
+      ],
+    );
+    return Scaffold(
+      extendBody: true,
+      body: BackToTopOverlay(child: content),
       bottomNavigationBar: SafeArea(
           top: false,
           child: Padding(

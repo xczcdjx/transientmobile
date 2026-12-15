@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import '../components/common/back_to_top_button.dart';
 import '../components/common/botNavBar.dart';
 import '../music/musBotScreen.dart';
 import '../store/index.dart';
@@ -37,7 +38,10 @@ class _IndexPageState extends ConsumerState<IndexPage> {
         };
         return TickerMode(
           enabled: index == _pageIndex,
-          child: ExcludeFocus(excluding: index != _pageIndex, child: page),
+          child: ExcludeFocus(
+            excluding: index != _pageIndex,
+            child: BackToTopOverlay(child: page),
+          ),
         );
       });
 

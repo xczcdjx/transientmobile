@@ -79,6 +79,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.pages, [1]);
       expect(find.text('加载更多歌曲'), findsNothing);
+      final top = find.byTooltip('回到顶部');
+      expect(top, findsNothing);
       final scroll = tester
           .widget<CustomScrollView>(find.byType(CustomScrollView))
           .controller!;
@@ -96,6 +98,11 @@ void main() {
       scroll.jumpTo(scroll.position.maxScrollExtent);
       await tester.pumpAndSettle();
       expect(find.text('已加载全部歌曲'), findsOneWidget);
+      expect(top.hitTestable(), findsOneWidget);
+      await tester.tap(top);
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 0);
+      expect(top, findsNothing);
       expect(repo.pages, [1, 2, 2]);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
