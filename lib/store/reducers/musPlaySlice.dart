@@ -146,23 +146,29 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
 
   /// 移动
   void move(int from, int to) {
-    final list = [...state.playList];
-    if (from < 0 || from >= list.length || to < 0 || to >= list.length) return;
-    final item = list.removeAt(from);
-    list.insert(to, item);
+    final length = state.playList.length;
+    if (from < 0 || from >= length || to < 0 || to >= length || from == to) {
+      return;
+    }
+    final order = List.generate(length, (i) => i);
+    order.insert(to, order.removeAt(from));
+    applyQueueOrder(order);
+  }
 
-    // 当前曲目在移动中的索引修正
-    var cur = state.curIndex;
-    if (from == cur) {
-      cur = to;
-    } else if (from < cur && to >= cur) {
-      cur -= 1;
-    } else if (from > cur && to <= cur) {
-      cur += 1;
+  /// 按原下标一次提交，重复歌曲也能保留当前播放位置。
+  void applyQueueOrder(List<int> order) {
+    final songs = state.playList;
+    if (order.isEmpty ||
+        order.length != songs.length ||
+        order.any((i) => i < 0 || i >= songs.length) ||
+        order.toSet().length != songs.length) {
+      return;
     }
 
-    state = state.copyWith(playList: List.unmodifiable(list), curIndex: cur);
-    _rebuildShuffleIfNeeded();
+    state = state.copyWith(
+      playList: List.unmodifiable(order.map((i) => songs[i])),
+      curIndex: order.indexOf(state.curIndex),
+    );
   }
 
   /// 删除

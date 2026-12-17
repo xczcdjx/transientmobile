@@ -13,6 +13,64 @@ import 'package:transientmobile/utils/AudioHandler.dart';
 import 'audio_handler_test.dart' show TestPlayer, track;
 
 void main() {
+  testWidgets('queue previews individual drags until reset or commit',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 540);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final player = TestPlayer();
+    final handler = AudioPlayerHandlerImpl(player: player);
+    final slice = MusPlaySlice(handler);
+    await slice.setQueue([track('a'), track('b'), track('c')],
+        startIndex: 1, autoPlay: false);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [musPlayProvider.overrideWith((ref) => slice)],
+      child: const MaterialApp(home: Scaffold(body: PlayMainList())),
+    ));
+    await tester.pumpAndSettle();
+    Future<void> drag(int index, int rows) async {
+      final title = find.textContaining('Title ').at(index);
+      final gesture = await tester.startGesture(tester.getCenter(title));
+      await tester.pump(const Duration(milliseconds: 600));
+      for (var i = 0; i < 8; i++) {
+        await gesture.moveBy(Offset(0, rows * 62.0 / 8));
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    String visibleOrder() => tester
+        .widgetList<Text>(find.textContaining('Title '))
+        .map((t) => t.data!.split(' ').last)
+        .join();
+    String savedOrder() => slice.state.playList.map((t) => t.id).join();
+    expect(find.byTooltip('更多'), findsNWidgets(3));
+    await tester.drag(find.text('Title b'), const Offset(0, -62));
+    await tester.pumpAndSettle();
+    expect(find.text('完成'), findsNothing);
+    await drag(1, -1);
+    expect(visibleOrder(), 'bac');
+    expect(savedOrder(), 'abc');
+    await tester.tap(find.text('重置'));
+    await tester.pumpAndSettle();
+    expect(visibleOrder(), 'abc');
+    await drag(0, 2);
+    expect(visibleOrder(), 'bca');
+    await drag(1, -1);
+    expect(visibleOrder(), 'cba');
+    expect(savedOrder(), 'abc');
+    await tester.tap(find.text('完成'));
+    await tester.pumpAndSettle();
+    expect(savedOrder(), 'cba');
+    expect(find.text('重置'), findsNothing);
+    expect(slice.state.curSong?.id, 'b');
+    expect(player.urls, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(handler.dispose);
+  });
+
   testWidgets('long queue can return to top and locate the paused song',
       (tester) async {
     tester.view.physicalSize = const Size(320, 540);
@@ -28,8 +86,9 @@ void main() {
       child: const MaterialApp(home: Scaffold(body: PlayMainList())),
     ));
     await tester.pumpAndSettle();
-    final list = find.byType(ListView);
-    final controller = tester.widget<ListView>(list).controller!;
+    final list = find.byType(ReorderableListView);
+    final controller =
+        tester.widget<ReorderableListView>(list).scrollController!;
     final top = find.byTooltip('回到顶部');
     final locate = find.byTooltip('定位当前歌曲');
     expect(find.text('Title 28').hitTestable(), findsOneWidget);

@@ -37,6 +37,34 @@ void main() {
     await directory.delete(recursive: true);
   });
 
+  test('committed queue restores the same track and position at its new index',
+      () async {
+    await PlaybackStorage.save(
+      MusPlayState(
+        playList: [
+          fixtures.track('a'),
+          fixtures.track('b'),
+          fixtures.track('c')
+        ],
+        curIndex: 1,
+      ),
+      const Duration(seconds: 4),
+    );
+    final player = ResumePlayer();
+    final handler = AudioPlayerHandlerImpl(player: player);
+    final slice = MusPlaySlice(handler);
+    await slice.restorePlayback();
+    slice.applyQueueOrder([1, 2, 0]);
+    final (saved, position) = PlaybackStorage.read();
+    expect(saved.playList.map((item) => item.id), ['b', 'c', 'a']);
+    expect(saved.curIndex, 0);
+    expect(saved.curSong?.id, 'b');
+    expect(position, const Duration(seconds: 4));
+    expect(player.urls, isEmpty);
+    slice.dispose();
+    await handler.dispose();
+  });
+
   test('reopen restores queue, cursor, shuffle order, repeat and position',
       () async {
     await PlaybackStorage.save(
