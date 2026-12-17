@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:transientmobile/components/common/user_avatar.dart';
+import 'package:transientmobile/models/req/user_entity.dart';
 import 'package:transientmobile/models/music/playlist_detail_entity.dart';
 import 'package:transientmobile/models/search_result.dart';
 import 'package:transientmobile/pages/other/liked_music_page.dart';
@@ -11,6 +13,13 @@ import 'package:transientmobile/store/index.dart';
 import 'package:transientmobile/styles/theme.dart';
 import 'package:transientmobile/utils/AudioHandler.dart';
 import 'audio_handler_test.dart' show TestPlayer;
+
+class _Owner extends UserSlice {
+  _Owner() {
+    state = UserStore(
+        token: 'test', info: const UserEntity(id: 1, username: 'admin'));
+  }
+}
 
 class _Repository extends PlaylistDetailRepository {
   PlaylistDetailRequest? request;
@@ -77,6 +86,10 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
+      double titleOpacity() => tester
+          .widget<Opacity>(find.byKey(const ValueKey('scroll-title-opacity')))
+          .opacity;
+      expect(titleOpacity(), 0);
       expect(repo.pages, [1]);
       expect(find.text('加载更多歌曲'), findsNothing);
       final top = find.byTooltip('回到顶部');
@@ -86,6 +99,7 @@ void main() {
           .controller!;
       scroll.jumpTo(scroll.position.maxScrollExtent);
       await tester.pumpAndSettle();
+      expect(titleOpacity(), 1);
       expect(repo.pages, [1, 2]);
       // Scrolling after a failure should leave retry under the user's control.
       scroll.jumpTo(scroll.position.maxScrollExtent);
@@ -102,6 +116,7 @@ void main() {
       await tester.tap(top);
       await tester.pumpAndSettle();
       expect(scroll.offset, 0);
+      expect(titleOpacity(), 0);
       expect(top, findsNothing);
       expect(repo.pages, [1, 2, 2]);
       expect(tester.takeException(), isNull);
@@ -122,6 +137,7 @@ void main() {
       final slice = MusPlaySlice(handler);
       final repo = _Repository();
       final container = ProviderContainer(overrides: [
+        userProvider.overrideWith((ref) => _Owner()),
         playlistDetailRepositoryProvider.overrideWithValue(repo),
         musPlayProvider.overrideWith((ref) => slice),
       ]);
@@ -145,6 +161,8 @@ void main() {
           liked ? PlaylistDetailKind.liked : PlaylistDetailKind.created);
       expect(find.text(liked ? '我喜欢的音乐' : '私有歌单'), findsOneWidget);
       expect(find.text('测试歌曲'), findsOneWidget);
+      expect(find.text('admin'), findsOneWidget);
+      expect(tester.getSize(find.byType(UserAvatar)), const Size.square(22));
       expect(
           find.descendant(
               of: find.byType(CustomScrollView),

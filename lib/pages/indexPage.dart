@@ -30,7 +30,7 @@ class _IndexPageState extends ConsumerState<IndexPage> {
   List<Widget> get _pages => List.generate(_tabCount, (index) {
         if (!_visitedTabs.contains(index)) return const SizedBox.shrink();
         final page = switch (index) {
-          0 => const HomePage(),
+          0 => HomePage(switchPage: _select),
           1 => const SearchPage(),
           2 => const MusicPage(),
           3 => const MinePage(),

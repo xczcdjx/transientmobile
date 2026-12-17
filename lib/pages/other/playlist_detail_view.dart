@@ -2,7 +2,9 @@ import 'dart:ui';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../components/common/scroll_fade_app_bar.dart';
 import '../../components/common/back_to_top_button.dart';
+import '../../components/common/user_avatar.dart';
 import '../../components/search/search_result_tile.dart';
 import '../../components/music/play_all.dart';
 import '../../models/music/playlist_detail_entity.dart';
@@ -39,10 +41,7 @@ class PlaylistDetailView extends ConsumerStatefulWidget {
 class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
   final _token = CancelToken();
   final _scrollController = ScrollController();
-  final _titleOpacity = ValueNotifier<double>(0);
   final _headerInfoKey = GlobalKey();
-  final _toolbarKey = GlobalKey();
-  bool _titleUpdateScheduled = false;
   bool _loadCheckScheduled = false;
   final List<SearchEntry> _songs = [];
   PlaylistDetailEntity? _detail;
@@ -56,13 +55,8 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_onScroll);
+    _scrollController.addListener(_maybeLoadMore);
     _load();
-  }
-
-  void _onScroll() {
-    _scheduleTitleUpdate();
-    _maybeLoadMore();
   }
 
   void _maybeLoadMore() {
@@ -87,31 +81,6 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadCheckScheduled = false;
       _maybeLoadMore();
-    });
-  }
-
-  void _scheduleTitleUpdate() {
-    if (_titleUpdateScheduled) return;
-    _titleUpdateScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _titleUpdateScheduled = false;
-      if (!mounted) return;
-      final infoBox = _headerInfoKey.currentContext?.findRenderObject();
-      final toolbarBox = _toolbarKey.currentContext?.findRenderObject();
-      if (infoBox is! RenderBox ||
-          toolbarBox is! RenderBox ||
-          !infoBox.hasSize ||
-          !toolbarBox.hasSize) {
-        return;
-      }
-      final infoBottom =
-          infoBox.localToGlobal(Offset(0, infoBox.size.height)).dy;
-      final toolbarBottom =
-          toolbarBox.localToGlobal(Offset(0, toolbarBox.size.height)).dy;
-      // Reveal the toolbar title only after the cover and metadata have left it.
-      final opacity =
-          ((toolbarBottom - infoBottom) / kToolbarHeight).clamp(0.0, 1.0);
-      if (_titleOpacity.value != opacity) _titleOpacity.value = opacity;
     });
   }
 
@@ -145,14 +114,12 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
   @override
   void dispose() {
     _scrollController.dispose();
-    _titleOpacity.dispose();
     _token.cancel('Playlist page closed');
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    _scheduleTitleUpdate();
     _scheduleLoadCheck();
     final colors = Theme.of(context).colorScheme;
     final user = ref.watch(userProvider).info;
@@ -226,44 +193,19 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
           ),
         ),
         CustomScrollView(controller: _scrollController, slivers: [
-          SliverAppBar(
-            pinned: true,
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            centerTitle: true,
+          ScrollFadeAppBar(
+            sliver: true,
+            controller: _scrollController,
+            anchorKey: _headerInfoKey,
+            afterAnchor: true,
+            backgroundColor: context.bg,
             actions: const [SizedBox(width: kToolbarHeight)],
-            flexibleSpace: ValueListenableBuilder<double>(
-              valueListenable: _titleOpacity,
-              builder: (context, opacity, _) => SizedBox.expand(
-                child: ColoredBox(
-                  color: context.bg.withValues(alpha: opacity),
-                ),
-              ),
-            ),
-            title: SizedBox(
-              key: _toolbarKey,
-              height: kToolbarHeight,
-              child: Center(
-                  widthFactor: 1,
-                  child: ValueListenableBuilder<double>(
-                    valueListenable: _titleOpacity,
-                    builder: (context, opacity, _) => Opacity(
-                      key: const ValueKey('playlist-title-opacity'),
-                      opacity: opacity,
-                      child: opacity == 0
-                          ? const SizedBox.shrink()
-                          : Text(title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w600)),
-                    ),
-                  )),
-            ),
+            afterTitle: Text(title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           ),
           SliverToBoxAdapter(
             child: Center(
@@ -289,11 +231,7 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
                         if (owner.isNotEmpty) ...[
                           const SizedBox(height: 10),
                           Row(children: [
-                            SearchArtwork(
-                                entry: SearchEntry(
-                                    id: 'owner', name: owner, image: avatar),
-                                kind: SearchKind.artists,
-                                size: 22),
+                            UserAvatar(url: avatar, size: 22),
                             const SizedBox(width: 7),
                             Expanded(
                                 child: Text(owner,

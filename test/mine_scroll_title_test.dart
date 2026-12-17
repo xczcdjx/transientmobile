@@ -36,14 +36,16 @@ void main() {
             home: const MinePage())));
     await tester.pumpAndSettle();
     double opacity() => tester
-        .widget<Opacity>(find.byKey(const ValueKey('mine-title-opacity')))
+        .widget<Opacity>(find.byKey(const ValueKey('scroll-title-opacity')))
         .opacity;
     Color backgroundColor() => tester
-        .widget<ColoredBox>(find.byKey(const ValueKey('mine-title-background')))
+        .widget<ColoredBox>(
+            find.byKey(const ValueKey('scroll-title-background')))
         .color;
     expect(opacity(), 0);
     expect(backgroundColor().a, 0);
-    expect(tester.getRect(find.byKey(const ValueKey('mine-title-background'))),
+    expect(
+        tester.getRect(find.byKey(const ValueKey('scroll-title-background'))),
         tester.getRect(find.byType(AppBar)));
     final profile = find.byWidgetPredicate(
         (w) => w is Text && w.data == 'ADMIN' && w.key is GlobalKey);

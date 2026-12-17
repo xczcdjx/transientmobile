@@ -1,0 +1,73 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:transientmobile/components/common/user_avatar.dart';
+import 'package:transientmobile/store/index.dart';
+import 'package:transientmobile/api/index.dart';
+import 'package:transientmobile/components/common/bannerCom.dart';
+import 'package:transientmobile/pages/mainTab/homePage.dart';
+import 'package:transientmobile/styles/theme.dart';
+
+class _SignedInUser extends UserSlice {
+  _SignedInUser() {
+    state = UserStore(token: 'test');
+  }
+}
+
+void main() {
+  testWidgets('short home page can fade the toolbar in and out',
+      (tester) async {
+    final old = Http().dio;
+    addTearDown(() => Http().dio = old);
+    Http().dio = Dio()
+      ..interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+        handler
+            .resolve(Response(requestOptions: options, statusCode: 200, data: {
+          'code': 200,
+          'data': {'banners': []}
+        }));
+      }));
+    final selected = <int>[];
+    await tester.pumpWidget(ProviderScope(
+      overrides: [userProvider.overrideWith((ref) => _SignedInUser())],
+      child: MaterialApp(
+        theme: buildAppTheme(Brightness.dark, Colors.green),
+        home: MediaQuery(
+          data: const MediaQueryData(padding: EdgeInsets.only(top: 15)),
+          child: HomePage(switchPage: selected.add),
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.getBottomLeft(find.byType(AppBar)).dy, 15 + 48);
+    expect(tester.getTopLeft(find.byType(BannerWidget)).dy, 15 + 48);
+    final controller = tester
+        .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
+        .controller!;
+    for (final (offset, opacity) in [
+      (24.0, 0.0),
+      (52.0, .5),
+      (80.0, 1.0),
+      (0.0, 0.0)
+    ]) {
+      controller.jumpTo(offset);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(
+          tester
+              .widget<ColoredBox>(
+                  find.byKey(const ValueKey('scroll-title-background')))
+              .color
+              .a,
+          opacity);
+      final label = find.text('Transient');
+      expect(label, findsOneWidget);
+      expect(tester.getCenter(label).dx,
+          opacity == 1 ? lessThan(120) : closeTo(400, 1));
+    }
+    await tester.tap(find.byType(UserAvatar));
+    expect(selected, [3]);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}

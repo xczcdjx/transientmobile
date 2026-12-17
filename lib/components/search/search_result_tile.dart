@@ -1,6 +1,7 @@
 import 'package:transientmobile/components/music/song_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:transientmobile/extensions/assetsImage.dart';
 import '../../models/search_result.dart';
 import '../../store/index.dart';
 import '../../utils/NetImage.dart';
@@ -17,7 +18,7 @@ class SearchArtwork extends StatelessWidget {
   Widget build(BuildContext context) {
     final image = entry.image?.trim();
     Widget fallback() => Image.asset(
-          'assets/images/logo.png',
+          'logo'.imgStr(),
           width: size,
           height: size,
           fit: BoxFit.cover,
