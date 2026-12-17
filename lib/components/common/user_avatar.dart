@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:transientmobile/extensions/customColors.dart';
 import '../../extensions/assetsImage.dart';
 import '../../utils/NetImage.dart';
 import '../../utils/reqUrl.dart';
@@ -30,7 +31,7 @@ class UserAvatar extends StatelessWidget {
     final image =
         replaceSizeUrl(url?.trim(), size: (diameter ?? 480) <= 48 ? 160 : 480);
     final placeholder =
-        fallback ?? Image.asset('logo'.imgStr(), fit: BoxFit.cover);
+        fallback ?? Icon(Icons.account_circle, color: context.pc, size: 25);
     final content = image == null || image.isEmpty
         ? placeholder
         : NetImage(

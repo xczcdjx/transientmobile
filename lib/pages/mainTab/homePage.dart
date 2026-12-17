@@ -52,8 +52,11 @@ class _HomePage extends ConsumerState<HomePage> {
         title: const Text('Transient'),
         afterTitle: Text.rich(TextSpan(children: [
           TextSpan(
-              text: "晚上好，",
-              children: [TextSpan(text: info.nickname)],
+              text: "晚上好",
+              children: [
+                if (info.nickname != null) const TextSpan(text: ","),
+                TextSpan(text: info.nickname)
+              ],
               style: const TextStyle(fontSize: 15))
         ])),
         backgroundColor: context.bg,

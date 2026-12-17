@@ -51,7 +51,9 @@ class ScrollFadeAppBar extends StatefulWidget implements PreferredSizeWidget {
 
   /// 为 true 时等锚点完全滑过顶栏后才开始渐显。
   final bool afterAnchor;
+  // 开始渐显的滚动距离
   final double startOffset;
+  // 从透明到完全显示所需的滚动距离
   final double? fadeDistance;
   final double? leadingWidth;
 
