@@ -95,7 +95,7 @@ class HomePage extends StatelessWidget {
                                       color: colors.onSurfaceVariant,
                                       height: 1.6))),
                         ]),*/
-                    // BannerWidget(),
+                    BannerWidget(),
                     Text(
                       'hello'.tr(),
                     ),
