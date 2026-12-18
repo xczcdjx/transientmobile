@@ -1,11 +1,9 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:transientmobile/components/common/bannerCom.dart';
 import 'package:transientmobile/components/common/comWidget.dart';
 import 'package:transientmobile/models/req/user_entity.dart';
-import 'package:transientmobile/router/RouterParams.dart';
 import 'package:transientmobile/store/index.dart';
 import '../../components/common/user_avatar.dart';
 import '../../router/routes.dart';
@@ -92,45 +90,36 @@ class _HomePage extends ConsumerState<HomePage> {
           )
         ],
       ),
-      body: LayoutBuilder(builder: (context, constraints) {
+      body: Builder(builder: (context) {
         final padding = MediaQuery.paddingOf(context);
         return SingleChildScrollView(
-            controller: _scrollController,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                  minHeight:
-                      constraints.maxHeight + _fadeStart + _fadeDistance),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(12,
-                    padding.top + widget.bannerTopGap, 12, 28 + padding.bottom),
-                child: Container(
-                  // constraints: const BoxConstraints(maxWidth: 900),
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(Icons.headphones_outlined,
-                                  color: colors.onSurfaceVariant, size: 20),
-                              const SizedBox(width: 12),
-                              Row(
-                                children: [
-                                  Text(
-                                    '让好音乐，陪你每一天。',
-                                  ),
-                                  _merryTxt(info)
-                                ],
-                              ),
-                            ]),
-                        Blank(
-                          h: 10,
-                        ),
-                        BannerWidget(),
-                      ]),
-                ),
+          controller: _scrollController,
+          padding: EdgeInsets.fromLTRB(
+              12, padding.top + widget.bannerTopGap, 12, 28 + padding.bottom),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.headphones_outlined,
+                  color: colors.onSurfaceVariant, size: 20),
+              const SizedBox(width: 12),
+              Row(
+                children: [
+                  Text(
+                    '让好音乐，陪你每一天。',
+                  ),
+                  _merryTxt(info)
+                ],
               ),
-            ));
+            ]),
+            Blank(
+              h: 10,
+            ),
+            const BannerWidget(),
+            Container(
+              height: 800,
+            )
+          ]),
+        );
       }),
     );
   }

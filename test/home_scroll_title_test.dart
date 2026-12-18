@@ -16,7 +16,7 @@ class _SignedInUser extends UserSlice {
 }
 
 void main() {
-  testWidgets('short home page can fade the toolbar in and out',
+  testWidgets('home scrolls and fades the toolbar only when content overflows',
       (tester) async {
     final old = Http().dio;
     addTearDown(() => Http().dio = old);
@@ -25,7 +25,11 @@ void main() {
         handler
             .resolve(Response(requestOptions: options, statusCode: 200, data: {
           'code': 200,
-          'data': {'banners': []}
+          'data': {
+            'banners': [
+              {'title': '湖畔'}
+            ]
+          }
         }));
       }));
     final selected = <int>[];
@@ -48,6 +52,17 @@ void main() {
     final controller = tester
         .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
         .controller!;
+    expect(find.text('湖畔'), findsOneWidget);
+    expect(controller.position.maxScrollExtent, 0);
+    await tester.drag(
+        find.byType(SingleChildScrollView), const Offset(0, -100));
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(800, 220));
+    await tester.pumpAndSettle();
+    expect(controller.position.maxScrollExtent, greaterThanOrEqualTo(80));
     for (final (offset, opacity) in [
       (24.0, 0.0),
       (52.0, .5),
