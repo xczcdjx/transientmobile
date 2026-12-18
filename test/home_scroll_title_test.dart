@@ -41,7 +41,10 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 16));
     expect(tester.getBottomLeft(find.byType(AppBar)).dy, 15 + 48);
-    expect(tester.getTopLeft(find.byType(BannerWidget)).dy, 15 + 48);
+    final hint = find.byIcon(Icons.headphones_outlined);
+    expect(tester.getTopLeft(hint).dy, 15 + 48);
+    expect(tester.getTopLeft(find.byType(BannerWidget)).dy,
+        greaterThan(tester.getBottomLeft(hint).dy));
     final controller = tester
         .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
         .controller!;

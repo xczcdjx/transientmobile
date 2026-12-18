@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:transientmobile/components/common/bannerCom.dart';
 import 'package:transientmobile/components/common/comWidget.dart';
+import 'package:transientmobile/models/req/user_entity.dart';
 import 'package:transientmobile/router/RouterParams.dart';
 import 'package:transientmobile/store/index.dart';
 import '../../components/common/user_avatar.dart';
@@ -37,8 +38,21 @@ class _HomePage extends ConsumerState<HomePage> {
     super.dispose();
   }
 
+  Widget _merryTxt(UserEntity info) {
+    return Text.rich(TextSpan(children: [
+      TextSpan(
+          text: "晚上好",
+          children: [
+            if (info.nickname != null) const TextSpan(text: ","),
+            TextSpan(text: info.nickname)
+          ],
+          style: const TextStyle(fontSize: 15))
+    ]));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final user = ref.watch(userProvider);
     final info = user.info;
     return Scaffold(
@@ -50,15 +64,7 @@ class _HomePage extends ConsumerState<HomePage> {
         startOffset: _fadeStart,
         fadeDistance: _fadeDistance,
         title: const Text('Transient'),
-        afterTitle: Text.rich(TextSpan(children: [
-          TextSpan(
-              text: "晚上好",
-              children: [
-                if (info.nickname != null) const TextSpan(text: ","),
-                TextSpan(text: info.nickname)
-              ],
-              style: const TextStyle(fontSize: 15))
-        ])),
+        afterTitle: _merryTxt(info),
         backgroundColor: context.bg,
         automaticallyImplyLeading: false,
         leadingWidth: 120,
@@ -95,102 +101,32 @@ class _HomePage extends ConsumerState<HomePage> {
                   minHeight:
                       constraints.maxHeight + _fadeStart + _fadeDistance),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(24,
-                    padding.top + widget.bannerTopGap, 24, 28 + padding.bottom),
+                padding: EdgeInsets.fromLTRB(12,
+                    padding.top + widget.bannerTopGap, 12, 28 + padding.bottom),
                 child: Container(
                   // constraints: const BoxConstraints(maxWidth: 900),
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        /*Text('你的音乐空间',
-                        style: TextStyle(
-                            color: colors.primary,
-                            fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 12),
-                    Text('让喜欢的旋律，\n陪你片刻。',
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineLarge
-                            ?.copyWith(
-                                fontWeight: FontWeight.w700, height: 1.3)),*/
-                        /*const SizedBox(height: 28),
-                    Card(
-                        child: InkWell(
-                      borderRadius: BorderRadius.circular(24),
-                      onTap: () => context.push(Routes.lastUpload),
-                      child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
+                        Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                  padding: const EdgeInsets.all(14),
-                                  decoration: BoxDecoration(
-                                      color: colors.primary
-                                          .withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(18)),
-                                  child: Icon(Icons.library_music_outlined,
-                                      color: colors.primary, size: 30)),
-                              const SizedBox(height: 28),
-                              Text('最近上传',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleLarge
-                                      ?.copyWith(fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 8),
-                              Text('浏览新加入的歌曲，找到下一首喜欢。',
-                                  style: TextStyle(
-                                      color: colors.onSurfaceVariant,
-                                      height: 1.6)),
-                              const SizedBox(height: 20),
-                              Row(children: [
-                                Text('探索音乐',
-                                    style: TextStyle(
-                                        color: colors.primary,
-                                        fontWeight: FontWeight.w600)),
-                                const Spacer(),
-                                Icon(Icons.arrow_forward_rounded,
-                                    color: colors.primary)
-                              ]),
-                            ],
-                          )),
-                    )),
-                    const SizedBox(height: 24),
-                    Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.headphones_outlined,
-                              color: colors.onSurfaceVariant, size: 20),
-                          const SizedBox(width: 12),
-                          Expanded(
-                              child: Text('选择歌曲后，可随时通过底部播放器继续收听。',
-                                  style: TextStyle(
-                                      color: colors.onSurfaceVariant,
-                                      height: 1.6))),
-                        ]),*/
+                              Icon(Icons.headphones_outlined,
+                                  color: colors.onSurfaceVariant, size: 20),
+                              const SizedBox(width: 12),
+                              Row(
+                                children: [
+                                  Text(
+                                    '让好音乐，陪你每一天。',
+                                  ),
+                                  _merryTxt(info)
+                                ],
+                              ),
+                            ]),
+                        Blank(
+                          h: 10,
+                        ),
                         BannerWidget(),
-                        Text(
-                          'hello'.tr(),
-                        ),
-                        const Text(
-                          '事必专任，乃可责成，力无他分，乃可就绪',
-                        ),
-                        TextButton(
-                            onPressed: () {
-                              context.push(Routes.login);
-                            },
-                            child: const Text("Login")),
-                        TextButton(
-                            onPressed: () {
-                              context.pushWithQuery(Routes.linkWebview, {
-                                "link": "https://transient.cloud",
-                                "title": "Transient"
-                              });
-                            },
-                            child: const Text("Webview Test")),
-                        Container(
-                          height: 1000,
-                        )
                       ]),
                 ),
               ),

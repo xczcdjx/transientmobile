@@ -9,9 +9,9 @@ import '../../api/index.dart';
 import '../../models/req/banner_entity.dart';
 
 class BannerWidget extends StatefulWidget {
-  BannerWidget({super.key, this.onClick});
+  const BannerWidget({super.key, this.onClick});
 
-  Function(BannerItem b)? onClick;
+  final Function(BannerItem b)? onClick;
 
   @override
   State<BannerWidget> createState() => _BannerWidget();
@@ -23,16 +23,20 @@ class _BannerWidget extends State<BannerWidget> {
   List<BannerItem> bannerList = [];
   int _curIndex = 0;
   Timer? _timer;
+  bool _loading = true;
   bool _isAnimating = false;
 
-  void _fetchList() async {
-    final res = await _http
-        .safeGetJson<BaseRes<BannerEntity>>(HomeU.banner,
-            fromJson: BaseRes.decoder(BannerEntity.fromJson))
-        .unwrap();
+  Future<void> _fetchList() async {
+    final response = await _http.safeGetJson<BaseRes<BannerEntity>>(
+      HomeU.banner,
+      fromJson: BaseRes.decoder(BannerEntity.fromJson),
+    );
+    if (!mounted) return;
     setState(() {
-      bannerList = res.banners ?? [];
+      _loading = false;
+      bannerList = response.isSuc ? response.sucRes?.banners ?? [] : [];
     });
+    _startTimer();
   }
 
   Future<void> _switchPage(int index) async {
@@ -64,6 +68,7 @@ class _BannerWidget extends State<BannerWidget> {
 
   void _startTimer() {
     _timer?.cancel();
+    if (bannerList.length < 2) return;
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
       _switchPage((_curIndex + 1) % bannerList.length);
     });
@@ -74,40 +79,10 @@ class _BannerWidget extends State<BannerWidget> {
     _timer = null;
   }
 
-  // old
-  _getBanner() async {
-    // old
-    /*const jsonStr = '''
-  {
-    "banners": [
-      {
-        "id": "1756981340644",
-        "link": null,
-        "sort": 1,
-        "type": "remote",
-        "title": "",
-        "imgUrl": "http://transient.online/static/mediaLg/2025/09/04/dh1-1756981760277.png",
-        "subTitle": "寥廓东湖..."
-      },
-    ],
-    "version": "1.1.0"
-  }
-  ''';
-    final entity=bannerEntityFromJson(jsonStr);*/
-    final res1 = await _http
-        .get<Map<String, dynamic>>(HomeU.banner, queryParameters: {"page": 1});
-    final list = bannerEntityFromJson(res1.data?["data"]);
-    final rr = BannerEntity.fromJson(res1.data?["data"]);
-    setState(() {
-      bannerList = rr.banners ?? [];
-    });
-  }
-
   @override
   void initState() {
     super.initState();
     _fetchList();
-    _startTimer();
   }
 
   @override
@@ -120,8 +95,14 @@ class _BannerWidget extends State<BannerWidget> {
   @override
   Widget build(BuildContext context) {
     final len = bannerList.length;
+    if (_loading) {
+      return const SizedBox(
+        height: 200,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
     return bannerList.isEmpty
-        ? const Center(child: CircularProgressIndicator()) // 加载中
+        ? const SizedBox.shrink()
         : Stack(
             children: [
               Container(
@@ -156,6 +137,7 @@ class _BannerWidget extends State<BannerWidget> {
                                   if (item.imgUrl != null)
                                     NetImage(
                                       url: item.imgUrl!,
+                                      cache: true,
                                       fit: BoxFit.cover,
                                     ),
                                   // 底部文字遮罩
@@ -181,31 +163,35 @@ class _BannerWidget extends State<BannerWidget> {
                                       bottom: 20,
                                       left: 0,
                                       right: 0,
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            item.title ?? "",
-                                            textAlign: TextAlign.center,
-                                            style: const TextStyle(
-                                              fontSize: 20,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.white,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10.0),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              item.title ?? "",
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                fontSize: 20,
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.white,
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            item.subTitle ?? "",
-                                            style: const TextStyle(
-                                              fontSize: 14,
-                                              color: Colors.white70,
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              item.subTitle ?? "",
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                color: Colors.white70,
+                                              ),
+                                              maxLines: 3,
+                                              overflow: TextOverflow.ellipsis,
                                             ),
-                                            maxLines: 3,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ))
                                 ],
                               ),
