@@ -13,6 +13,7 @@ import '../../components/render/widgetRender.dart';
 import '../../hooks/useStore.dart';
 import '../../models/comModels.dart';
 import '../../store/index.dart';
+import '../../utils/singer_names.dart';
 import '../../utils/reqUrl.dart';
 
 class LastUploadPage extends ConsumerStatefulWidget {
@@ -93,10 +94,7 @@ class _LastUploadPageState extends ConsumerState<LastUploadPage> {
                     id: item.id.toString(),
                     title: item.name,
                     album: item.payload?.album,
-                    artist: item.payload?.singers
-                        ?.map((it) => it.name)
-                        .toList()
-                        .join('、'),
+                    artist: item.payload.singerNames,
                     duration: Duration(seconds: item.duration),
                     artUri: Uri.parse(
                       scaleSizeUrlEmpty(item.imgUrl ?? item.payload?.imgUrl) ?? "",
@@ -141,14 +139,4 @@ class _LastUploadPageState extends ConsumerState<LastUploadPage> {
       ),
       bottomNavigationBar: const SafeMusBotScreen());
   }
-}
-
-String getSingers(Map<String, dynamic>? payload) {
-  if (payload == null) return '-';
-  final singers = (payload['singers'] as List<dynamic>? ?? [])
-      .map((e) => (e as Map)['name']?.toString() ?? '')
-      .where((s) => s.isNotEmpty)
-      .toList()
-      .join('、');
-  return singers;
 }

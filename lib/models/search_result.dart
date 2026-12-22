@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:audio_service/audio_service.dart';
 import '../utils/reqUrl.dart';
+import '../utils/singer_names.dart';
 
 enum SearchKind {
   songs('songs', '单曲'),
@@ -23,6 +24,13 @@ Map<String, dynamic> searchMap(Object? value) {
   return value is Map ? Map<String, dynamic>.from(value) : {};
 }
 
+String searchNames(Object? value) {
+  if (value is String) return value.trim();
+  if (value is! List) return '';
+  return joinNames(value.map((s) => searchMap(s)['name']).whereType<String>()) ??
+      '';
+}
+
 class SearchEntry {
   const SearchEntry(
       {required this.id,
@@ -43,17 +51,8 @@ class SearchEntry {
   factory SearchEntry.fromJson(Map<String, dynamic> json) {
     final raw = searchMap(json['raw'] ?? json);
     final payload = searchMap(raw['payload'] ?? json['payload']);
-    String names(Object? value) => value is List
-        ? value
-            .map((s) => searchMap(s)['name'])
-            .whereType<String>()
-            .where((s) => s.isNotEmpty)
-            .join('、')
-        : value is String
-            ? value
-            : '';
-    final artist = names(json['artist'] ?? json['singers']);
-    final payloadArtist = names(payload['singers']);
+    final artist = searchNames(json['artist'] ?? json['singers']);
+    final payloadArtist = searchNames(payload['singers']);
     final tracks = raw['musics'];
     final cover = tracks is List
         ? tracks

@@ -30,6 +30,16 @@ class PageRes<T> {
     );
   }
 
+  /// 传入单条记录的解析方法，返回整个分页对象的解析方法。
+  static PageRes<List<R>> Function(Map<String, dynamic> json) decoder<R>(
+    R Function(Map<String, dynamic> json) itemFromJson,
+  ) {
+    return (json) => PageRes<List<R>>.fromJson(
+          json,
+          (records) => _decodeList(records, itemFromJson),
+        );
+  }
+
   Map<String, dynamic> toJson(
     dynamic Function(T value) toJsonT,
   ) {
@@ -79,22 +89,10 @@ class BaseRes<T> {
   static BaseRes<List<R>> Function(Object? json) listDecoder<R>(
     R Function(Map<String, dynamic> json) dataFromJson,
   ) {
-    return (json) {
-      return BaseRes<List<R>>.fromJson(json as Map<String, dynamic>, (data) {
-        if (data is! List) {
-          throw const FormatException('Expected response data to be a list.');
-        }
-
-        return data.map((item) {
-          if (item is! Map) {
-            throw const FormatException(
-              'Expected each list item to be an object.',
-            );
-          }
-          return dataFromJson(Map<String, dynamic>.from(item));
-        }).toList(growable: false);
-      });
-    };
+    return (json) => BaseRes<List<R>>.fromJson(
+          json as Map<String, dynamic>,
+          (data) => _decodeList(data, dataFromJson),
+        );
   }
 
   static BaseRes<void> Function(Object? json) get voidDecoder {
@@ -107,4 +105,19 @@ class BaseRes<T> {
       );
     };
   }
+}
+
+List<R> _decodeList<R>(
+  Object? data,
+  R Function(Map<String, dynamic> json) itemFromJson,
+) {
+  if (data is! List) {
+    throw const FormatException('Expected response data to be a list.');
+  }
+  return data.map((item) {
+    if (item is! Map) {
+      throw const FormatException('Expected each list item to be an object.');
+    }
+    return itemFromJson(Map<String, dynamic>.from(item));
+  }).toList(growable: false);
 }

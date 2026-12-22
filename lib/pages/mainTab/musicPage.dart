@@ -10,6 +10,7 @@ import '../../components/music/play_all.dart';
 import '../../models/req/recent_up_entity.dart';
 import '../../models/comModels.dart';
 import '../../store/index.dart';
+import '../../utils/singer_names.dart';
 import '../../utils/reqUrl.dart';
 
 class MusicPage extends ConsumerStatefulWidget {
@@ -146,11 +147,7 @@ class _LibrarySong extends ConsumerWidget {
     final colors = theme.colorScheme;
     final playing = ref.watch(musPlayProvider.select(
         (state) => state.curSong?.id == item.id.toString() && state.isPlaying));
-    final artist = item.payload?.singers
-        ?.map((s) => s.name)
-        .whereType<String>()
-        .where((name) => name.isNotEmpty)
-        .join('、');
+    final artist = item.payload.singerNames;
     final cover = scaleSizeUrlEmpty(item.imgUrl ?? item.payload?.imgUrl) ?? '';
     // Keep the two decorative icons outside the playback hit area.
     return Container(
@@ -184,9 +181,7 @@ class _LibrarySong extends ConsumerWidget {
                   fontWeight: FontWeight.w600,
                   color: playing ? colors.primary : colors.onSurface)),
           subtitle: Text(
-              artist?.isNotEmpty == true
-                  ? artist!
-                  : item.payload?.album ?? '未知歌手',
+              artist ?? item.payload?.album ?? '未知歌手',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall

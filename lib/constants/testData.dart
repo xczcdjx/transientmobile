@@ -12,10 +12,9 @@ List<MediaItem> mediaItemsFromJson(List<dynamic> list) {
     final map = Map<String, dynamic>.from(raw as Map);
 
     final payload = Map<String, dynamic>.from(map['payload'] ?? {});
-    final singers = (payload['singers'] as List<dynamic>? ?? [])
-        .map((e) => (e as Map)['name']?.toString() ?? '')
-        .where((s) => s.isNotEmpty)
-        .toList();
+    final artist = joinNames(
+      (payload['singers'] as List?)?.whereType<Map>().map((s) => s['name']?.toString()),
+    );
 
     // 处理封面 URL：把 {size} 占位符替换为常用尺寸（可按需改成 400x400/200x200）
     String? imgUrl = payload['imgUrl']?.toString();
@@ -34,7 +33,7 @@ List<MediaItem> mediaItemsFromJson(List<dynamic> list) {
       id: map['id']?.toString() ?? '',                 // 确保是字符串
       album: payload['album']?.toString(),             // 可为 null
       title: map['name']?.toString() ?? '未知标题',
-      artist: singers.isEmpty ? null : singers.join('、'),
+      artist: artist,
       duration: seconds == null ? null : Duration(seconds: seconds),
       artUri: imgUrl == null ? null : Uri.parse(imgUrl),
       extras: <String, dynamic>{

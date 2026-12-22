@@ -63,18 +63,13 @@ class _SongDetails extends ConsumerWidget {
     final provider = songDetailsProvider(song.id);
     final result = ref.watch(provider);
     final data = result.valueOrNull ?? const <String, dynamic>{};
-    String names(String key) => (data[key] as List? ?? const [])
-        .map((item) => searchMap(item)['name'])
-        .whereType<String>()
-        .where((s) => s.isNotEmpty)
-        .join('、');
-    final singers = names('singers');
+    final singers = searchNames(data['singers']);
     final album = searchMap(data['album'])['name']?.toString().trim() ?? '';
     final description = data['desc']?.toString().trim() ?? '';
     final fields = {
       '歌手': singers.isNotEmpty ? singers : song.artist,
       '专辑': album.isNotEmpty ? album : song.album,
-      '曲风': names('types'),
+      '曲风': searchNames(data['types']),
       if (song.duration != null) '时长': tranTime(song.duration!),
     };
     final theme = Theme.of(context);
