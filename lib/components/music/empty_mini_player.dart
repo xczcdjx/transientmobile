@@ -9,8 +9,8 @@ class EmptyMiniPlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: wide ? 70 : 50,
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: wide ? 70 : 50),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: wide ? 16 : 10),
         child: Row(children: [
@@ -26,7 +26,7 @@ class EmptyMiniPlayer extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
               child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                 Text('Music',

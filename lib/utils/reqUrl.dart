@@ -1,11 +1,12 @@
-/// 替换 {size} 占位 或 返回原 url
-String? replaceSizeUrl(String? url, {int size = 480}) {
-  if (url == null || url.isEmpty) return url;
+// 本地播放记录中的 URI 可能已将花括号转义。
+final _imageSize = RegExp(r'\{size\}|%7Bsize%7D', caseSensitive: false);
 
-  if (url.contains('{size}')) {
-    return url.replaceAll('{size}', size.toString());
-  }
-  return url;
+String? replaceSizeUrl(String? url, {int size = 480}) =>
+    url?.replaceAll(_imageSize, size.toString());
+
+extension CoverUrl on String? {
+  String coverUrl({int size = 480}) =>
+      replaceSizeUrl(this?.trim(), size: size) ?? '';
 }
 
 /// 类似 TS: scaleSizeUrlEmpty
@@ -14,6 +15,7 @@ String? replaceSizeUrl(String? url, {int size = 480}) {
 String? scaleSizeUrlEmpty(String? url, {int? size}) {
   if (url == null || url.isEmpty) return url;
 
+  url = replaceSizeUrl(url, size: size ?? 480)!;
   final regex = RegExp(r'/media(?:Let|Lg|Mus|Mul)/');
 
   if (regex.hasMatch(url)) {
@@ -23,5 +25,5 @@ String? scaleSizeUrlEmpty(String? url, {int? size}) {
     return url;
   }
 
-  return replaceSizeUrl(url, size: size ?? 480);
+  return url;
 }

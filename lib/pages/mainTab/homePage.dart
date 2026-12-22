@@ -13,6 +13,8 @@ import 'package:transientmobile/store/index.dart';
 import 'package:transientmobile/utils/reqUrl.dart';
 import 'package:transientmobile/utils/singer_names.dart';
 import '../../api/index.dart';
+import '../../models/search_result.dart';
+import '../../service/recent_play.dart';
 import '../../components/common/user_avatar.dart';
 import '../../components/music/play_all.dart';
 import '../../router/routes.dart';
@@ -90,8 +92,9 @@ class _HomePage extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final user = ref.watch(userProvider);
-    final musS = useSelector(ref, musPlayProvider, (s)=>s);
+    final musS = useSelector(ref, musPlayProvider, (s) => s);
     final info = user.info;
+    final history = ref.watch(recentPlayProvider);
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.transparent,
@@ -159,6 +162,7 @@ class _HomePage extends ConsumerState<HomePage> {
                 MusCardCom(
                   header: MusCardTit(
                     tit: "最近上传",
+                    subTit: " ($_total)首",
                     trailTxt: "Play All",
                     titClick: () {
                       widget.switchPage?.call(2);
@@ -194,11 +198,52 @@ class _HomePage extends ConsumerState<HomePage> {
                           artist: item.payload.singerNames,
                           duration: Duration(seconds: item.duration),
                           artUri: cover == null ? null : Uri.tryParse(cover),
-                          extras: <String, dynamic>{'albumId': '', 'singers': []},
+                          extras: <String, dynamic>{
+                            'albumId': '',
+                            'singers': [],
+                          },
                         ),
                       );
                     },
                   ),
+                ),
+                MusCardCom(
+                  header: MusCardTit(
+                    tit: "最近播放",
+                    subTit: " (${history.total})首",
+                    trailTxt: history.loadingQueue ? "加载中…" : "Play All",
+                    trailClick: history.canPlayAll
+                          ? () => history.playAll(history.total)
+                          : null,
+                    titClick: () => context.push(Routes.recentPlay),
+                  ),
+                  content: history.items.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: history.loading
+                              ? const LinearProgressIndicator()
+                              : history.failed
+                                  ? TextButton(
+                                      onPressed: history.refresh,
+                                      child: const Text('同步失败，点击重试'),
+                                    )
+                                  : Text('暂无播放记录',
+                                      style: TextStyle(color: colors.onSurfaceVariant)),
+                        )
+                      : MusCardList<SearchEntry>(
+                          items: history.items.take(10).toList(),
+                          playId: musS.curSong?.id,
+                          isPlaying: musS.isPlaying,
+                          cardBuilder: (song) => MusCardListCls(
+                            id: song.id,
+                            tit: song.name,
+                            img: song.image,
+                            subTit: song.subtitle,
+                          ),
+                          onClick: (song, _) => ref
+                              .read(musPlayProvider.notifier)
+                              .addMusOne(song.toMediaItem()),
+                        ),
                 ),
               ],
             ),

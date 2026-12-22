@@ -11,6 +11,7 @@ import '../pages/settings/theme_settings_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:transientmobile/pages/other/lastUploadPage.dart';
 
+import '../pages/other/recent_play_page.dart';
 import '../pages/other/detailPage.dart';
 import '../pages/other/playlist_detail_page.dart';
 import '../pages/other/liked_music_page.dart';
@@ -24,6 +25,10 @@ final GoRouter router = GoRouter(
   // refreshListenable: ValueNotifier(context),
   initialLocation: '/',
   routes: [
+    GoRoute(
+      path: Routes.recentPlay,
+      builder: (context, state) => const RecentPlayPage(),
+    ),
     GoRoute(
       path: Routes.likedMusic,
       builder: (context, state) => const LikedMusicPage(),

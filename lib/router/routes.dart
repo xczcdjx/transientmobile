@@ -1,4 +1,5 @@
 class Routes {
+  static const recentPlay = '/music/recent-play';
   static const likedMusic = '/music/liked';
   static const playlistDetail = '/music/playlist';
   static const logs = '/settings/logs';

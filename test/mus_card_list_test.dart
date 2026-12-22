@@ -1,9 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:transientmobile/components/music/song_cover.dart';
+import 'package:transientmobile/utils/NetImage.dart';
 import 'package:transientmobile/components/common/music/musCardCom.dart';
 import 'package:transientmobile/models/req/recent_up_entity.dart';
 
+class _MissingCovers extends Fake implements BaseCacheManager {
+  @override
+  Stream<FileResponse> getFileStream(
+    String url, {
+    String? key,
+    Map<String, String>? headers,
+    bool withProgress = false,
+  }) => Stream.error(StateError('cover unavailable'));
+}
+
 void main() {
+  testWidgets('封面尺寸模板和历史记录中转义的地址均可解析，失败时保留方形占位', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          netImageCacheManagerProvider.overrideWithValue(_MissingCovers()),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                MusCardList<String>(
+                  items: const ['https://example.org/{size}/a.jpg', '  '],
+                  cardBuilder: (url) =>
+                      MusCardListCls(id: url, tit: '歌曲', img: url),
+                ),
+                const SongCover(
+                  url: 'https://example.org/%7Bsize%7D/b.jpg',
+                  playing: false,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final images = tester.widgetList<NetImage>(find.byType(NetImage));
+    expect(images.map((image) => image.url), [
+      'https://example.org/480/a.jpg',
+      'https://example.org/150/b.jpg',
+    ]);
+    expect(images.first.fit, BoxFit.cover);
+    expect(find.byIcon(Icons.broken_image), findsNothing);
+    expect(find.byIcon(Icons.music_note), findsNWidgets(2));
+    expect(tester.getSize(find.byType(NetImage).first), const Size.square(150));
+  });
+
   testWidgets('点击封面时传回原始歌曲和对应索引', (tester) async {
     final items = List.generate(
       2,

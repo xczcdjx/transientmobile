@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:transientmobile/extensions/assetsImage.dart';
 
 import '../../utils/NetImage.dart';
+import '../../utils/reqUrl.dart';
 import 'playing_bars.dart';
 
 /// Keep both axes equal even when a compact ListTile caps the leading height.
@@ -20,7 +21,7 @@ class SongCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final image = url?.trim() ?? '';
+    final image = url.coverUrl(size: 150);
     final fallback = Image.asset('logo'.imgStr(), fit: BoxFit.cover);
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 48, maxHeight: 48),

@@ -1,3 +1,4 @@
+import 'service/recent_play.dart';
 import 'utils/app_log.dart';
 import 'service/desktop_window.dart';
 import 'service/audio_backend.dart';
@@ -62,7 +63,8 @@ class MyApp extends ConsumerWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // print("lang ${Localizations.localeOf(context)}");
+    // Keep history synced on login even when the home tab is not mounted.
+    ref.watch(recentPlayProvider.notifier);
     final settings = ref.watch(settingProvider);
     return MaterialApp.router(
       debugShowCheckedModeBanner: !hasDesktopWindow,
@@ -76,10 +78,14 @@ class MyApp extends ConsumerWidget {
       title: 'Transient Music',
       builder: (context, child) => DesktopWindowFrame(
           child: AppGlass.wrap(NetworkStatusBanner(
-              // 网络恢复时重新调用系统配置接口
-              onNetworkAvailable: (restored) => ref
-                  .read(sysConfigProvider.notifier)
-                  .initConfig(onlyIfMissing: !restored),
+              onNetworkAvailable: (restored) async {
+                await Future.wait([
+                  ref
+                      .read(sysConfigProvider.notifier)
+                      .initConfig(onlyIfMissing: !restored),
+                  if (restored) ref.read(recentPlayProvider).refresh(),
+                ]);
+              },
               child: child ?? const SizedBox.shrink()))),
     );
   }

@@ -1,3 +1,5 @@
+import 'package:transientmobile/utils/AudioHandler.dart';
+import 'audio_handler_test.dart' show TestPlayer;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,8 +35,13 @@ void main() {
         }));
       }));
     final selected = <int>[];
+    final handler = AudioPlayerHandlerImpl(player: TestPlayer());
+    await tester.binding.setSurfaceSize(const Size(800, 1000));
     await tester.pumpWidget(ProviderScope(
-      overrides: [userProvider.overrideWith((ref) => _SignedInUser())],
+      overrides: [
+        userProvider.overrideWith((ref) => _SignedInUser()),
+        musPlayProvider.overrideWith((ref) => MusPlaySlice(handler)),
+      ],
       child: MaterialApp(
         theme: buildAppTheme(Brightness.dark, Colors.green),
         home: MediaQuery(
@@ -87,5 +94,6 @@ void main() {
     await tester.tap(find.byType(UserAvatar));
     expect(selected, [3]);
     await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(handler.dispose);
   });
 }

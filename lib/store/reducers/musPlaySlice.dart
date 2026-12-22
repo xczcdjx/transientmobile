@@ -204,13 +204,18 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
   int _playAllRequest = 0;
 
   // 播放全部
-  Future<void> playAll({required String url, required int total}) async {
+  Future<void> playAll({
+    required String url,
+    required int total,
+    bool Function()? isCurrent,
+  }) async {
     final request = ++_playAllRequest;
     final queue = state.playList;
     final index = state.curIndex;
     final list = await ComReq.playAllMusic(url: url, total: total);
     // 等待期间用户可能已切换歌单或点播了其他歌曲。
     if (!mounted ||
+        isCurrent?.call() == false ||
         request != _playAllRequest ||
         !identical(queue, state.playList) ||
         index != state.curIndex) {

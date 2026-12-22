@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:transientmobile/components/common/comWidget.dart';
 import 'package:transientmobile/components/music/playing_bars.dart';
 import 'package:transientmobile/utils/NetImage.dart';
+import 'package:transientmobile/utils/reqUrl.dart';
 
 class MusCardTit extends StatelessWidget {
   MusCardTit({
@@ -10,11 +11,13 @@ class MusCardTit extends StatelessWidget {
     this.showArrow = true,
     this.padding = const EdgeInsets.only(top: 5, bottom: 10),
     this.trailTxt,
+    this.subTit,
     this.titClick,
     this.trailClick,
   });
 
   String tit;
+  String? subTit;
   bool showArrow;
   EdgeInsetsGeometry padding;
   String? trailTxt;
@@ -39,6 +42,12 @@ class MusCardTit extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if(subTit!=null) Text(
+                  subTit!,
+                  style: TextStyle(
+                    color: muted,
                   ),
                 ),
                 Blank(w: 5),
@@ -91,6 +100,13 @@ class MusCardList<T> extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final muted = colors.onSurfaceVariant.withValues(alpha: .7);
     final total = items.length;
+    final background = BoxDecoration(
+      gradient: LinearGradient(
+        colors: [colors.surfaceContainerHighest, colors.primaryContainer],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    );
     return SizedBox(
       height: 200,
       child: ListView.separated(
@@ -100,6 +116,20 @@ class MusCardList<T> extends StatelessWidget {
         itemBuilder: (BuildContext ctx, int i) {
           final item = items[i];
           final it = cardBuilder(item);
+          final cover = it.img.coverUrl();
+          final selected = playId == it.id;
+          final placeholder = DecoratedBox(
+            decoration: background,
+            child: selected
+                ? null
+                : Center(
+                    child: Icon(
+                      Icons.music_note,
+                      size: 35,
+                      color: colors.onPrimaryContainer,
+                    ),
+                  ),
+          );
           return SizedBox(
             width: 150,
             child: Column(
@@ -109,67 +139,47 @@ class MusCardList<T> extends StatelessWidget {
                   onTap: onClick == null ? null : () => onClick!(item, i),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(10),
-                    child: it.img == null
-                        ? Container(
-                            height: 150,
-                            width: 150,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  colors.onSurfaceVariant.withValues(
-                                    alpha: 0.2,
-                                  ),
-                                  colors.onSurfaceVariant.withValues(
-                                    alpha: 0.6,
-                                  ),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
+                    child: SizedBox.square(
+                      dimension: 150,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (cover.isEmpty)
+                            placeholder
+                          else
+                            NetImage(
+                              url: cover,
+                              cache: true,
+                              fit: BoxFit.cover,
+                              loadingWidget: (_, __) => placeholder,
+                              errorWidget: (_, __, ___) => placeholder,
+                            ),
+                          if (selected)
+                            ColoredBox(
+                              color: Colors.black.withValues(alpha: .35),
+                              child: Center(
+                                child: isPlaying
+                                    ? const PlayingBars(
+                                        color: Colors.white,
+                                        size: 35,
+                                      )
+                                    : const Icon(
+                                        Icons.pause_rounded,
+                                        color: Colors.white,
+                                        size: 35,
+                                      ),
                               ),
                             ),
-                            child: const Center(
-                              child: Icon(Icons.music_note, size: 35),
-                            ),
-                          )
-                        : Stack(
-                            children: [
-                              NetImage(
-                                url: it.img!,
-                                cache: true,
-                                width: 150,
-                                height: 150,
-                              ),
-                              if (playId == it.id)
-                                Container(
-                                  width: 150,
-                                  height: 150,
-                                  color: Color(
-                                    0x80000000,
-                                  ).withValues(alpha: 0.3),
-                                  child: Center(
-                                    child: isPlaying
-                                        ? const PlayingBars(
-                                            color: Colors.white,
-                                            size: 35,
-                                          )
-                                        : const Icon(
-                                            Icons.pause_rounded,
-                                            color: Colors.white,
-                                            size: 35,
-                                          ),
-                                  ),
-                                ),
-                            ],
-                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 Blank(h: 5),
                 Text(
                   it.tit,
                   style: TextStyle(
-                    color: (playId == it.id && isPlaying)
-                        ? colors.primary
-                        : null,
+                    color: selected && isPlaying ? colors.primary : null,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),

@@ -12,6 +12,7 @@ import '../store/index.dart';
 import '../utils/AudioHandler.dart';
 import '../utils/media_artwork.dart';
 import 'audio_lyrics_controller.dart';
+import 'recent_play.dart';
 
 class AudioHandlerService {
   static final AudioHandlerService instance = AudioHandlerService._internal();
@@ -19,6 +20,7 @@ class AudioHandlerService {
 
   AudioPlayerHandlerImpl? _handler;
   AudioLyricsController? _lyrics;
+  RecentPlayTracker? _history;
   Future<void>? _initialization;
   ProviderSubscription<List<MediaItem>>? _queueSubscription;
   ProviderSubscription<String?>? _trackSubscription;
@@ -96,6 +98,8 @@ class AudioHandlerService {
     );
     // Keep the UI projection alive; lyric ownership remains in this service.
     container.read(musProvider);
+    _history = RecentPlayTracker(() => container.read(recentPlayProvider))
+      ..listenTo(handler.playbackState, () => slice.curMedia);
   }
 
   Future<void> dispose() async {
@@ -104,6 +108,8 @@ class AudioHandlerService {
     _trackSubscription = null;
     _queueSubscription?.close();
     _queueSubscription = null;
+    _history?.dispose();
+    _history = null;
     await _lyrics?.dispose();
     await _handler?.dispose();
     _lyrics = null;

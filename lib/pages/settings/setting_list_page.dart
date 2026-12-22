@@ -55,6 +55,18 @@ class SettingListPage extends StatelessWidget {
                                   ])),
                             ]),
                             const SizedBox(height: 32),
+                            Card(
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 20, vertical: 8),
+                                leading: Icon(Icons.history_rounded,
+                                    color: colors.primary),
+                                title: const Text('最近播放'),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => context.push(Routes.recentPlay),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
                             Text('个性化',
                                 style: Theme.of(context).textTheme.titleSmall),
                             const SizedBox(height: 12),
