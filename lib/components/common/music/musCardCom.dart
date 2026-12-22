@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:transientmobile/components/common/comWidget.dart';
+import 'package:transientmobile/components/music/playing_bars.dart';
 import 'package:transientmobile/utils/NetImage.dart';
 
 class MusCardTit extends StatelessWidget {
@@ -7,7 +8,7 @@ class MusCardTit extends StatelessWidget {
     super.key,
     required this.tit,
     this.showArrow = true,
-    this.padding = const EdgeInsets.only(top: 5,bottom: 10),
+    this.padding = const EdgeInsets.only(top: 5, bottom: 10),
     this.trailTxt,
     this.titClick,
     this.trailClick,
@@ -69,11 +70,21 @@ class MusCardListCls {
   MusCardListCls({required this.id, this.img, required this.tit, this.subTit});
 }
 
-class MusCardList extends StatelessWidget {
-  MusCardList({super.key, this.items = const [], this.onClick});
+class MusCardList<T> extends StatelessWidget {
+  MusCardList({
+    super.key,
+    required this.items,
+    required this.cardBuilder,
+    this.onClick,
+    this.playId,
+    this.isPlaying = false,
+  });
 
-  List<MusCardListCls> items;
-  Function(MusCardListCls item, int index)? onClick;
+  String? playId;
+  bool isPlaying;
+  final List<T> items;
+  final MusCardListCls Function(T item) cardBuilder;
+  final void Function(T item, int index)? onClick;
 
   @override
   Widget build(BuildContext context) {
@@ -87,16 +98,15 @@ class MusCardList extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 15),
         itemCount: total,
         itemBuilder: (BuildContext ctx, int i) {
-          final it = items[i];
+          final item = items[i];
+          final it = cardBuilder(item);
           return SizedBox(
             width: 150,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 GestureDetector(
-                  onTap: () {
-                    onClick?.call(it, i);
-                  },
+                  onTap: onClick == null ? null : () => onClick!(item, i),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(10),
                     child: it.img == null
@@ -121,18 +131,45 @@ class MusCardList extends StatelessWidget {
                               child: Icon(Icons.music_note, size: 35),
                             ),
                           )
-                        : NetImage(
-                            url: it.img!,
-                            cache: true,
-                            width: 150,
-                            height: 150,
+                        : Stack(
+                            children: [
+                              NetImage(
+                                url: it.img!,
+                                cache: true,
+                                width: 150,
+                                height: 150,
+                              ),
+                              if (playId == it.id)
+                                Container(
+                                  width: 150,
+                                  height: 150,
+                                  color: Color(
+                                    0x80000000,
+                                  ).withValues(alpha: 0.3),
+                                  child: Center(
+                                    child: isPlaying
+                                        ? const PlayingBars(
+                                            color: Colors.white,
+                                            size: 35,
+                                          )
+                                        : const Icon(
+                                            Icons.pause_rounded,
+                                            color: Colors.white,
+                                            size: 35,
+                                          ),
+                                  ),
+                                ),
+                            ],
                           ),
                   ),
                 ),
                 Blank(h: 5),
                 Text(
                   it.tit,
-                  style: const TextStyle(
+                  style: TextStyle(
+                    color: (playId == it.id && isPlaying)
+                        ? colors.primary
+                        : null,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),

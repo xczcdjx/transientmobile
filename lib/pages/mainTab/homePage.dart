@@ -1,13 +1,16 @@
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:transientmobile/components/common/bannerCom.dart';
 import 'package:transientmobile/components/common/comWidget.dart';
 import 'package:transientmobile/components/common/music/musCardCom.dart';
+import 'package:transientmobile/hooks/useStore.dart';
 import 'package:transientmobile/models/comModels.dart';
 import 'package:transientmobile/models/req/recent_up_entity.dart';
 import 'package:transientmobile/models/req/user_entity.dart';
 import 'package:transientmobile/store/index.dart';
+import 'package:transientmobile/utils/reqUrl.dart';
 import 'package:transientmobile/utils/singer_names.dart';
 import '../../api/index.dart';
 import '../../components/common/user_avatar.dart';
@@ -87,6 +90,7 @@ class _HomePage extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final user = ref.watch(userProvider);
+    final musS = useSelector(ref, musPlayProvider, (s)=>s);
     final info = user.info;
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -168,17 +172,32 @@ class _HomePage extends ConsumerState<HomePage> {
                       );
                     },
                   ),
-                  content: MusCardList(
-                    items: recentUpList
-                        .map(
-                          (v) => MusCardListCls(
-                            id: v.id.toString(),
-                            tit: v.name,
-                            img: v.imgUrl,
-                            subTit: v.payload.singerNames,
-                          ),
-                        )
-                        .toList(),
+                  content: MusCardList<RecentUpEntity>(
+                    items: recentUpList,
+                    playId: musS.curSong?.id,
+                    isPlaying: musS.isPlaying,
+                    cardBuilder: (item) => MusCardListCls(
+                      id: item.id.toString(),
+                      tit: item.name,
+                      img: item.imgUrl ?? item.payload?.imgUrl,
+                      subTit: item.payload.singerNames,
+                    ),
+                    onClick: (item, index) {
+                      final cover = scaleSizeUrlEmpty(
+                        item.imgUrl ?? item.payload?.imgUrl,
+                      );
+                      useDispatch(ref, musPlayProvider).addMusOne(
+                        MediaItem(
+                          id: item.id.toString(),
+                          title: item.name,
+                          album: item.payload?.album,
+                          artist: item.payload.singerNames,
+                          duration: Duration(seconds: item.duration),
+                          artUri: cover == null ? null : Uri.tryParse(cover),
+                          extras: <String, dynamic>{'albumId': '', 'singers': []},
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],

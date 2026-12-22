@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:transientmobile/extensions/assetsImage.dart';
 
 import '../../utils/NetImage.dart';
 import 'playing_bars.dart';
@@ -20,7 +21,7 @@ class SongCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final image = url?.trim() ?? '';
-    final fallback = Image.asset('assets/images/logo.png', fit: BoxFit.cover);
+    final fallback = Image.asset('logo'.imgStr(), fit: BoxFit.cover);
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 48, maxHeight: 48),
       child: AspectRatio(
