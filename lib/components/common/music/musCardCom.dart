@@ -91,10 +91,26 @@ class MusCardList<T> extends StatelessWidget {
     this.onClick,
     this.playId,
     this.isPlaying = false,
-  });
+    this.loading = false,
+    this.isError = false,
+    this.boxHeight=200,
+    this.imgSize=const Size.square(150),
+    this.emptyText = '暂无记录',
+    this.errorText = '加载失败',
+    this.onRetry,
+    bool? isEmpty,
+  }) : isEmpty = isEmpty ?? items.isEmpty;
 
-  String? playId;
-  bool isPlaying;
+  final bool loading;
+  final bool isError;
+  final double boxHeight;
+  final Size imgSize;
+  final String emptyText;
+  final String errorText;
+  final VoidCallback? onRetry;
+  final bool isEmpty;
+  final String? playId;
+  final bool isPlaying;
   final List<T> items;
   final MusCardListCls Function(T item) cardBuilder;
   final void Function(T item, int index)? onClick;
@@ -103,6 +119,22 @@ class MusCardList<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final muted = colors.onSurfaceVariant.withValues(alpha: .7);
+    if (isEmpty && isError && !loading) {
+      return onRetry == null
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(errorText, style: TextStyle(color: colors.error)),
+            )
+          : TextButton(onPressed: onRetry, child: Text(errorText));
+    }
+    if (isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: loading
+            ? const CircularProgressIndicator()
+            : Text(emptyText, style: TextStyle(color: colors.onSurfaceVariant)),
+      );
+    }
     final total = items.length;
     final background = BoxDecoration(
       gradient: LinearGradient(
@@ -112,7 +144,7 @@ class MusCardList<T> extends StatelessWidget {
       ),
     );
     return SizedBox(
-      height: 200,
+      height: boxHeight,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         separatorBuilder: (_, __) => const SizedBox(width: 15),
@@ -135,7 +167,7 @@ class MusCardList<T> extends StatelessWidget {
                   ),
           );
           return SizedBox(
-            width: 150,
+            width: imgSize.width,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -143,8 +175,9 @@ class MusCardList<T> extends StatelessWidget {
                   onTap: onClick == null ? null : () => onClick!(item, i),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(10),
-                    child: SizedBox.square(
-                      dimension: 150,
+                    child: SizedBox(
+                      width: imgSize.width,
+                      height: imgSize.height,
                       child: Stack(
                         fit: StackFit.expand,
                         children: [

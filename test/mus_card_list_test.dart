@@ -18,6 +18,58 @@ class _MissingCovers extends Fake implements BaseCacheManager {
 }
 
 void main() {
+  testWidgets('空状态和失败文案可配置，失败时支持重试', (tester) async {
+    var retries = 0;
+    Widget list({bool isError = false, bool loading = false}) => MaterialApp(
+      home: Scaffold(
+        body: MusCardList<String>(
+          items: const [],
+          loading: loading,
+          isError: isError,
+          emptyText: '暂无推荐歌单',
+          errorText: '推荐歌单加载失败，点击重试',
+          onRetry: () => retries++,
+          cardBuilder: (item) => MusCardListCls(id: item, tit: item),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(list());
+    expect(find.text('暂无推荐歌单'), findsOneWidget);
+    await tester.pumpWidget(list(isError: true));
+    expect(find.text('暂无推荐歌单'), findsNothing);
+    await tester.tap(find.text('推荐歌单加载失败，点击重试'));
+    expect(retries, 1);
+    await tester.pumpWidget(list(isError: true, loading: true));
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.text('推荐歌单加载失败，点击重试'), findsNothing);
+  });
+
+  testWidgets('空列表加载时显示进度，结束后显示暂无记录，刷新时保留已有卡片', (tester) async {
+    Widget list(List<String> items, {bool loading = false, bool? isEmpty}) {
+      return MaterialApp(
+        home: Scaffold(
+          body: MusCardList<String>(
+            items: items,
+            loading: loading,
+            isEmpty: isEmpty,
+            cardBuilder: (item) => MusCardListCls(id: item, tit: item),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(list([], loading: true, isEmpty: true));
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.text('暂无记录'), findsNothing);
+    await tester.pumpWidget(list([]));
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('暂无记录'), findsOneWidget);
+    await tester.pumpWidget(list(['歌曲'], loading: true));
+    expect(find.text('歌曲'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
   testWidgets('封面尺寸模板和历史记录中转义的地址均可解析，失败时保留方形占位', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

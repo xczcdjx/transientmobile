@@ -9,6 +9,7 @@ import 'package:transientmobile/components/common/comWidget.dart';
 import 'package:transientmobile/components/common/music/musCardCom.dart';
 import 'package:transientmobile/hooks/useStore.dart';
 import 'package:transientmobile/models/comModels.dart';
+import 'package:transientmobile/models/music/home_mus_list_entity.dart';
 import 'package:transientmobile/models/req/recent_up_entity.dart';
 import 'package:transientmobile/models/req/user_entity.dart';
 import 'package:transientmobile/store/index.dart';
@@ -47,8 +48,11 @@ class _HomePage extends ConsumerState<HomePage> {
   static const _fadeStart = 24.0;
   static const _fadeDistance = 56.0;
   final http = Http();
-  int _total = 0;
-  List<RecentUpEntity> recentUpList = [];
+  AsyncValue<PageRes<List<RecentUpEntity>>> _uploads = const AsyncLoading();
+  AsyncValue<PageRes<List<HomeMusListEntity>>> _official = const AsyncLoading();
+  AsyncValue<PageRes<List<HomeMusListEntity>>> _recommended =
+      const AsyncLoading();
+  int get _total => _uploads.valueOrNull?.total ?? 0;
 
   @override
   void dispose() {
@@ -64,6 +68,8 @@ class _HomePage extends ConsumerState<HomePage> {
     _updateGreeting();
     _lifecycle = AppLifecycleListener(onResume: _refreshGreeting);
     _fetchUploadList();
+    _fetchRecList();
+    _fetchAdList();
   }
 
   void _refreshGreeting() => setState(_updateGreeting);
@@ -73,7 +79,10 @@ class _HomePage extends ConsumerState<HomePage> {
     final greeting = now.greeting;
     _greeting = greeting.text;
     _greetingTimer?.cancel();
-    _greetingTimer = Timer(greeting.nextChange.difference(now), _refreshGreeting);
+    _greetingTimer = Timer(
+      greeting.nextChange.difference(now),
+      _refreshGreeting,
+    );
   }
 
   Widget _merryTxt(UserEntity info) {
@@ -84,18 +93,46 @@ class _HomePage extends ConsumerState<HomePage> {
     );
   }
 
-  Future<void> _fetchUploadList() async {
-    final response = await http
-        .safeGetJson<BaseRes<PageRes<List<RecentUpEntity>>>>(
-          HomeU.recentUp,
-          fromJson: BaseRes.decoder(PageRes.decoder(RecentUpEntity.fromJson)),
-        );
-    final page = response.success?.data?.data;
-    if (!mounted || page == null) return;
-    setState(() {
-      _total = page.total;
-      recentUpList = page.records;
-    });
+  Future<void> _fetchCards<T>(
+    String url,
+    T Function(Map<String, dynamic>) decode,
+    void Function(AsyncValue<PageRes<List<T>>>) update,
+  ) async {
+    final result = await AsyncValue.guard(
+      () => http
+          .safeGetJson(url, fromJson: BaseRes.decoder(PageRes.decoder(decode)))
+          .unwrap(),
+    );
+    if (mounted) setState(() => update(result));
+  }
+
+  Future<void> _fetchUploadList() {
+    if (_uploads.hasError) setState(() => _uploads = const AsyncLoading());
+    return _fetchCards(
+      HomeU.recentUp,
+      RecentUpEntity.fromJson,
+      (result) => _uploads = result,
+    );
+  }
+
+  Future<void> _fetchRecList() {
+    if (_recommended.hasError) {
+      setState(() => _recommended = const AsyncLoading());
+    }
+    return _fetchCards(
+      HomeU.exqMusListUp,
+      HomeMusListEntity.fromJson,
+      (result) => _recommended = result,
+    );
+  }
+
+  Future<void> _fetchAdList() {
+    if (_official.hasError) setState(() => _official = const AsyncLoading());
+    return _fetchCards(
+      HomeU.adMusListUp,
+      HomeMusListEntity.fromJson,
+      (result) => _official = result,
+    );
   }
 
   @override
@@ -170,6 +207,48 @@ class _HomePage extends ConsumerState<HomePage> {
                 const BannerWidget(),
                 Blank(h: 10),
                 MusCardCom(
+                  header: MusCardTit(tit: "官方歌单", titClick: () {
+
+                  }),
+                  content: MusCardList<HomeMusListEntity>(
+                    items: _official.valueOrNull?.records ?? const [],
+                    loading: _official.isLoading,
+                    isError: _official.hasError,
+                    emptyText: '暂无官方歌单',
+                    errorText: '官方歌单加载失败，点击重试',
+                    onRetry: _fetchAdList,
+                    onClick: (v,i){
+                      context.push("${Routes.playlistDetail}/${v.id}");
+                    },
+                    cardBuilder: (item) => MusCardListCls(
+                      id: item.id.toString(),
+                      tit: item.name!,
+                      img: item.imgUrl,
+                      subTit: item.desc,
+                    ),
+                  ),
+                ),
+                MusCardCom(
+                  header: MusCardTit(tit: "推荐歌单", titClick: () {}),
+                  content: MusCardList<HomeMusListEntity>(
+                    items: _recommended.valueOrNull?.records ?? const [],
+                    loading: _recommended.isLoading,
+                    isError: _recommended.hasError,
+                    emptyText: '暂无推荐歌单',
+                    errorText: '推荐歌单加载失败，点击重试',
+                    onRetry: _fetchRecList,
+                    onClick: (v,i){
+                      context.push("${Routes.playlistDetail}/${v.id}");
+                    },
+                    cardBuilder: (item) => MusCardListCls(
+                      id: item.id.toString(),
+                      tit: item.name!,
+                      img: item.imgUrl,
+                      subTit: item.desc,
+                    ),
+                  ),
+                ),
+                MusCardCom(
                   header: MusCardTit(
                     tit: "最近上传",
                     subTit: " ($_total)首",
@@ -187,7 +266,12 @@ class _HomePage extends ConsumerState<HomePage> {
                     },
                   ),
                   content: MusCardList<RecentUpEntity>(
-                    items: recentUpList,
+                    items: _uploads.valueOrNull?.records ?? const [],
+                    loading: _uploads.isLoading,
+                    isError: _uploads.hasError,
+                    emptyText: '暂无上传记录',
+                    errorText: '最近上传加载失败，点击重试',
+                    onRetry: _fetchUploadList,
                     playId: musS.curSong?.id,
                     isPlaying: musS.isPlaying,
                     cardBuilder: (item) => MusCardListCls(
@@ -228,37 +312,25 @@ class _HomePage extends ConsumerState<HomePage> {
                         : null,
                     titClick: () => context.push(Routes.recentPlay),
                   ),
-                  content: history.items.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: history.loading
-                              ? const LinearProgressIndicator()
-                              : history.failed
-                              ? TextButton(
-                                  onPressed: history.refresh,
-                                  child: const Text('同步失败，点击重试'),
-                                )
-                              : Text(
-                                  '暂无播放记录',
-                                  style: TextStyle(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                        )
-                      : MusCardList<SearchEntry>(
-                          items: history.items.take(10).toList(),
-                          playId: musS.curSong?.id,
-                          isPlaying: musS.isPlaying,
-                          cardBuilder: (song) => MusCardListCls(
-                            id: song.id,
-                            tit: song.name,
-                            img: song.image,
-                            subTit: song.subtitle,
-                          ),
-                          onClick: (song, _) => ref
-                              .read(musPlayProvider.notifier)
-                              .addMusOne(song.toMediaItem()),
-                        ),
+                  content: MusCardList<SearchEntry>(
+                    loading: history.loading,
+                    isError: history.failed,
+                    emptyText: '暂无播放记录',
+                    errorText: '同步失败，点击重试',
+                    onRetry: history.refresh,
+                    items: history.items.take(10).toList(),
+                    playId: musS.curSong?.id,
+                    isPlaying: musS.isPlaying,
+                    cardBuilder: (song) => MusCardListCls(
+                      id: song.id,
+                      tit: song.name,
+                      img: song.image,
+                      subTit: song.subtitle,
+                    ),
+                    onClick: (song, _) => ref
+                        .read(musPlayProvider.notifier)
+                        .addMusOne(song.toMediaItem()),
+                  ),
                 ),
               ],
             ),
