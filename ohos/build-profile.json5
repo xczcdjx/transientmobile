@@ -7,11 +7,11 @@
         "material": {
           "certpath": "/Users/zhiqiangli/.ohos/config/default_ohos_U7hUK6OrnGDEkCLFdy3zgc1MsoX2ShjT2v6PqyFL3z4=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B6FB2CC1BE9AF130367B149AEE7A21ABA3F0C1DD6A1DC8129CDA22B7971181C50F63D81BC2CE886",
+          "keyPassword": "0000001BFDC05E06A3694B785F63BA5301545907793343F14FD7E1D91B42183548434061847CD05E65D9DA",
           "profile": "/Users/zhiqiangli/.ohos/config/default_ohos_U7hUK6OrnGDEkCLFdy3zgc1MsoX2ShjT2v6PqyFL3z4=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "/Users/zhiqiangli/.ohos/config/default_ohos_U7hUK6OrnGDEkCLFdy3zgc1MsoX2ShjT2v6PqyFL3z4=.p12",
-          "storePassword": "0000001B34D23F288B7390D87532FF0A125C08A15B3643F076A0B7FE9D9004AD251644E8104112229AA0EB"
+          "storePassword": "0000001BCCAAF5ADBFA4BB5B2B496F95EF7524854F1CDAF96F57BC4119EBA89DDF830CE850ABEDAB38DCD5"
         }
       },
       {
@@ -20,11 +20,11 @@
         "material": {
           "certpath": "/Users/zhiqiangli/.ohos/config/djx_ohos_U7hUK6OrnGDEkCLFdy3zgc1MsoX2ShjT2v6PqyFL3z4=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001B6BDD9D9923210D27A597044C2CA1BA944A770C4B3174510DC0E59437F2B12ECD401A836D8122D7",
+          "keyPassword": "0000001BAAE0F761D01DCE67B9E010BDDD250945BC0E947B162F3678070CD066CBCC38DD218A5756FB80F9",
           "profile": "/Users/zhiqiangli/.ohos/config/djx_ohos_U7hUK6OrnGDEkCLFdy3zgc1MsoX2ShjT2v6PqyFL3z4=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "/Users/zhiqiangli/.ohos/config/djx_ohos_U7hUK6OrnGDEkCLFdy3zgc1MsoX2ShjT2v6PqyFL3z4=.p12",
-          "storePassword": "0000001BB1EF1ABC0C2A293E89C6FCD02389A0C9EE380549CFDBFD2DE7EBAFD16EA1903BEDC981F3221AF9"
+          "storePassword": "0000001B2D276DA67C5B4E551EB1437ECAC1E3C31B97B63033152348FD1B4331DD17EF50275D8A74274716"
         }
       }
     ],

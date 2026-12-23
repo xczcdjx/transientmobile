@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/index.dart';
+import '../models/music/home_playlist_detail_entity.dart';
 import '../models/music/playlist_detail_entity.dart';
 import '../models/search_result.dart';
 
@@ -35,7 +36,10 @@ class PlaylistDetailRepository {
       throw ApiRequestException(
           message: body['message']?.toString() ?? '歌单加载失败');
     }
-    return PlaylistDetailPageEntity.fromJson(searchMap(body['data']),
-        kind: request.kind);
+    final data = searchMap(body['data']);
+    if (request.kind == PlaylistDetailKind.saved) {
+      return HomePlaylistDetailPageEntity.fromJson(data);
+    }
+    return PlaylistDetailPageEntity.fromJson(data, kind: request.kind);
   }
 }

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:transientmobile/api/index.dart';
+import 'package:transientmobile/models/music/home_playlist_detail_entity.dart';
 import 'package:transientmobile/models/music/playlist_detail_entity.dart';
 import 'package:transientmobile/service/playlist_detail_repository.dart';
 
@@ -55,7 +56,10 @@ void main() {
           kind == PlaylistDetailKind.created
               ? '${MusicU.musList}/7'
               : '${ExploreU.musListdetail}/7');
-      expect(adapter.request!.queryParameters.containsKey('type'), isFalse);
+      expect(adapter.request!.queryParameters, {'pageNo': 1, 'pageSize': 20});
+      if (kind == PlaylistDetailKind.saved) {
+        expect(result, isA<HomePlaylistDetailPageEntity>());
+      }
       expect(result.detail!.isPrivate, isTrue);
       expect(result.detail!.account!.username, '作者');
       expect(result.songs.single.subtitle, '歌手');

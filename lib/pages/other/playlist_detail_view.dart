@@ -134,7 +134,7 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
     final tint = _liked ? const Color(0xffa490a5) : colors.primary;
     final text = Theme.of(context).textTheme;
     final playAll = widget.onPlayAll ??
-        (_page == 0
+        (_songs.isEmpty
             ? null
             : () => playPlaylist(context, ref, widget.kind,
                 id: widget.entry?.id, total: _total));
@@ -150,6 +150,9 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
         widget.entry?.raw['isPrivate'] == true ||
         widget.entry?.raw['isPrivate'] == 1;
 
+    final unavailable = widget.kind == PlaylistDetailKind.saved &&
+        _page > 0 &&
+        _detail == null;
     final content = Stack(
       children: [
         Positioned(
@@ -353,7 +356,10 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
     );
     return Scaffold(
       extendBody: true,
-      body: BackToTopOverlay(child: content),
+      appBar: unavailable ? AppBar(title: Text(title)) : null,
+      body: unavailable
+          ? const Center(child: Text('歌单未开放或不存在'))
+          : BackToTopOverlay(child: content),
       bottomNavigationBar: SafeArea(
           top: false,
           child: Padding(

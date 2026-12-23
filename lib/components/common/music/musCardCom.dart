@@ -12,6 +12,7 @@ class MusCardTit extends StatelessWidget {
     this.disableTrailBtn = false,
     this.padding = const EdgeInsets.only(top: 5, bottom: 10),
     this.trailTxt,
+    this.trailWidget,
     this.subTit,
     this.titClick,
     this.trailClick,
@@ -23,6 +24,7 @@ class MusCardTit extends StatelessWidget {
   bool disableTrailBtn;
   EdgeInsetsGeometry padding;
   String? trailTxt;
+  Widget? trailWidget;
   VoidCallback? trailClick;
   VoidCallback? titClick;
 
@@ -54,7 +56,9 @@ class MusCardTit extends StatelessWidget {
               ],
             ),
           ),
-          if (trailTxt != null)
+          if (trailWidget != null)
+            trailWidget!
+          else if (trailTxt != null)
             TextButton(
               onPressed: () {
                 if (disableTrailBtn) return;
@@ -93,8 +97,8 @@ class MusCardList<T> extends StatelessWidget {
     this.isPlaying = false,
     this.loading = false,
     this.isError = false,
-    this.boxHeight=200,
-    this.imgSize=const Size.square(150),
+    this.boxHeight = 200,
+    this.imgSize = const Size.square(150),
     this.emptyText = '暂无记录',
     this.errorText = '加载失败',
     this.onRetry,

@@ -20,6 +20,7 @@ class PagedListView<T> extends StatefulWidget {
     this.pageSize = 10,
     this.padding,
     this.separatorBuilder,
+    this.sliverBuilder,
     this.emptyBuilder,
     this.errorBuilder,
     this.physics,
@@ -42,6 +43,9 @@ class PagedListView<T> extends StatefulWidget {
 
   /// 分割线
   final Widget Function(BuildContext context, int index)? separatorBuilder;
+
+  /// 自定义内容布局，分页状态和底部提示仍由列表管理。
+  final Widget Function(IndexedWidgetBuilder builder, int count)? sliverBuilder;
 
   /// 空态
   final WidgetBuilder? emptyBuilder;
@@ -77,6 +81,7 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
   bool _initialized = false;
   bool _isLoading = false;
   Object? _error;
+  int? _failedPage;
 
   late final ScrollController _scrollController;
 
@@ -93,7 +98,7 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
     if (widget.initialRefresh) {
       // 首次自动刷新
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _refresh();
+        if (mounted) _refresh();
       });
     } else {
       _initialized = true;
@@ -102,6 +107,7 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     if (widget.controller == null) {
       _scrollController.dispose();
     }
@@ -109,7 +115,10 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
   }
 
   void _onScroll() {
-    if (!_scrollController.hasClients || _isLoading || !_hasMore) return;
+    if (!mounted || !_scrollController.hasClients || _error != null ||
+        _isLoading || !_hasMore) {
+      return;
+    }
     final max = _scrollController.position.maxScrollExtent;
     final offset = _scrollController.position.pixels;
     if (max - offset <= widget.loadMoreTriggerOffset) {
@@ -117,55 +126,44 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
     }
   }
 
-  Future<void> _refresh() async {
+  Future<void> _refresh() => _load(1);
+
+  Future<void> _loadMore() => _load(_pageNo + 1);
+
+  Future<void> _load(int page) async {
     if (_isLoading) return;
     setState(() {
       _isLoading = true;
       _error = null;
-      _pageNo = 1;
+      _failedPage = null;
     });
     try {
-      final res = await widget.fetchPage(_pageNo, _pageSize);
+      final res = await widget.fetchPage(page, _pageSize);
+      if (!mounted) return;
       setState(() {
-        _data
-          ..clear()
-          ..addAll(res.items);
-        _total = res.total;
+        if (page == 1) _data.clear();
+        _pageNo = page;
+        _data.addAll(res.items);
+        _total = res.items.isEmpty ? _data.length : res.total;
         _initialized = true;
       });
+      // 大屏上首批内容可能不足以触发滚动。
+      if (_hasMore) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _scrollController.hasClients &&
+              _scrollController.position.maxScrollExtent == 0) {
+            _onScroll();
+          }
+        });
+      }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e;
+        _failedPage = page;
       });
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
-  }
-
-  Future<void> _loadMore() async {
-    if (_isLoading || !_hasMore) return;
-    setState(() {
-      _isLoading = true;
-      _error = null; // 清掉老的错误
-    });
-    try {
-      final nextPage = _pageNo + 1;
-      final res = await widget.fetchPage(nextPage, _pageSize);
-      setState(() {
-        _pageNo = nextPage;
-        _data.addAll(res.items);
-        _total = res.total; // 以服务端为准（可能变化）
-      });
-    } catch (e) {
-      setState(() {
-        _error = e;
-      });
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -175,12 +173,15 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Center(
           child: TextButton.icon(
-            onPressed: _loadMore,
+            onPressed: _failedPage == 1 ? _refresh : _loadMore,
             icon: const Icon(Icons.refresh),
             label: const Text('加载失败，点击重试'),
           ),
         ),
       );
+    }
+    if (_hasMore && !_isLoading) {
+      return Center(child: TextButton(onPressed: _loadMore, child: const Text('加载更多')));
     }
     if (_hasMore) {
       return const Padding(
@@ -257,6 +258,24 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
           Icon(Icons.inbox, size: 40),
           SizedBox(height: 12),
           Center(child: Text('暂无数据')),
+        ],
+      );
+    }
+
+    final sliverBuilder = widget.sliverBuilder;
+    if (sliverBuilder != null) {
+      return CustomScrollView(
+        controller: _scrollController,
+        physics: widget.physics ?? const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverPadding(
+            padding: widget.padding ?? EdgeInsets.zero,
+            sliver: sliverBuilder(
+              (context, index) => widget.itemBuilder(context, _data[index], index),
+              _data.length,
+            ),
+          ),
+          SliverToBoxAdapter(child: _buildFooter()),
         ],
       );
     }

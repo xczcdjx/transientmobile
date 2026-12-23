@@ -59,8 +59,8 @@ class PlaylistDetailEntity {
   final bool isFirstCover;
   final List<String> imgUrls;
 
-  factory PlaylistDetailEntity.fromJson(Map<String, dynamic> json) =>
-      PlaylistDetailEntity(
+  PlaylistDetailEntity.fromJson(Map<String, dynamic> json)
+      : this(
         id: '${json['id'] ?? ''}',
         name: '${json['name'] ?? ''}',
         desc: '${json['desc'] ?? ''}',

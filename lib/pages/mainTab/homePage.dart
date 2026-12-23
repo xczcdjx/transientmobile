@@ -12,10 +12,12 @@ import 'package:transientmobile/models/comModels.dart';
 import 'package:transientmobile/models/music/home_mus_list_entity.dart';
 import 'package:transientmobile/models/req/recent_up_entity.dart';
 import 'package:transientmobile/models/req/user_entity.dart';
+import 'package:transientmobile/router/RouterParams.dart';
 import 'package:transientmobile/store/index.dart';
 import 'package:transientmobile/utils/reqUrl.dart';
 import 'package:transientmobile/utils/singer_names.dart';
 import '../../api/index.dart';
+import '../other/musiclist_page.dart';
 import '../../models/search_result.dart';
 import '../../service/recent_play.dart';
 import '../../components/common/user_avatar.dart';
@@ -52,6 +54,7 @@ class _HomePage extends ConsumerState<HomePage> {
   AsyncValue<PageRes<List<HomeMusListEntity>>> _official = const AsyncLoading();
   AsyncValue<PageRes<List<HomeMusListEntity>>> _recommended =
       const AsyncLoading();
+
   int get _total => _uploads.valueOrNull?.total ?? 0;
 
   @override
@@ -70,6 +73,15 @@ class _HomePage extends ConsumerState<HomePage> {
     _fetchUploadList();
     _fetchRecList();
     _fetchAdList();
+  }
+
+  Future<void> _refreshHome() async {
+    await Future.wait([
+      if (!_uploads.isLoading) _fetchUploadList(),
+      if (!_recommended.isLoading) _fetchRecList(),
+      if (!_official.isLoading) _fetchAdList(),
+      ref.read(recentPlayProvider).refresh(),
+    ]);
   }
 
   void _refreshGreeting() => setState(_updateGreeting);
@@ -93,6 +105,53 @@ class _HomePage extends ConsumerState<HomePage> {
     );
   }
 
+  Widget _playlistSection(
+    MusiclistType type,
+    AsyncValue<PageRes<List<HomeMusListEntity>>> data,
+    VoidCallback retry,
+  ) {
+    void openList() {
+      context.pushWithQuery(Routes.musiclist, {RouterParams.type: type.name});
+    }
+
+    return MusCardCom(
+      header: MusCardTit(
+        tit: type.title,
+        titClick: openList,
+        trailWidget: type == MusiclistType.official
+            ? IconButton(
+                onPressed: () {
+                  retry();
+                },
+                icon: Icon(Icons.refresh, size: 16),
+              )
+            : null,
+        trailTxt: '更多',
+        trailClick: openList,
+      ),
+      content: MusCardList<HomeMusListEntity>(
+        items: data.valueOrNull?.records ?? const [],
+        loading: data.isLoading,
+        isError: data.hasError,
+        emptyText: '暂无${type.title}',
+        errorText: '${type.title}加载失败，点击重试',
+        onRetry: retry,
+        onClick: (item, _) {
+          if (item.id == null) return;
+          context.pushWithQuery('${Routes.musiclistDetail}/${item.id}', {
+            RouterParams.title: item.name,
+          });
+        },
+        cardBuilder: (item) => MusCardListCls(
+          id: item.id.toString(),
+          tit: item.name ?? '未命名歌单',
+          img: item.imgUrl,
+          subTit: item.desc,
+        ),
+      ),
+    );
+  }
+
   Future<void> _fetchCards<T>(
     String url,
     T Function(Map<String, dynamic>) decode,
@@ -100,7 +159,11 @@ class _HomePage extends ConsumerState<HomePage> {
   ) async {
     final result = await AsyncValue.guard(
       () => http
-          .safeGetJson(url, fromJson: BaseRes.decoder(PageRes.decoder(decode)))
+          .safeGetJson(
+            url,
+            queryParameters: {"isRandom": true},
+            fromJson: BaseRes.decoder(PageRes.decoder(decode)),
+          )
           .unwrap(),
     );
     if (mounted) setState(() => update(result));
@@ -120,7 +183,7 @@ class _HomePage extends ConsumerState<HomePage> {
       setState(() => _recommended = const AsyncLoading());
     }
     return _fetchCards(
-      HomeU.exqMusListUp,
+      MusiclistType.recommended.url,
       HomeMusListEntity.fromJson,
       (result) => _recommended = result,
     );
@@ -129,7 +192,7 @@ class _HomePage extends ConsumerState<HomePage> {
   Future<void> _fetchAdList() {
     if (_official.hasError) setState(() => _official = const AsyncLoading());
     return _fetchCards(
-      HomeU.adMusListUp,
+      MusiclistType.official.url,
       HomeMusListEntity.fromJson,
       (result) => _official = result,
     );
@@ -180,13 +243,14 @@ class _HomePage extends ConsumerState<HomePage> {
       body: Builder(
         builder: (context) {
           final padding = MediaQuery.paddingOf(context);
-          return SingleChildScrollView(
+          final content = SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             controller: _scrollController,
             padding: EdgeInsets.fromLTRB(
               12,
               padding.top + widget.bannerTopGap,
               12,
-              28 + padding.bottom,
+              padding.bottom,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -206,47 +270,15 @@ class _HomePage extends ConsumerState<HomePage> {
                 Blank(h: 10),
                 const BannerWidget(),
                 Blank(h: 10),
-                MusCardCom(
-                  header: MusCardTit(tit: "官方歌单", titClick: () {
-
-                  }),
-                  content: MusCardList<HomeMusListEntity>(
-                    items: _official.valueOrNull?.records ?? const [],
-                    loading: _official.isLoading,
-                    isError: _official.hasError,
-                    emptyText: '暂无官方歌单',
-                    errorText: '官方歌单加载失败，点击重试',
-                    onRetry: _fetchAdList,
-                    onClick: (v,i){
-                      context.push("${Routes.playlistDetail}/${v.id}");
-                    },
-                    cardBuilder: (item) => MusCardListCls(
-                      id: item.id.toString(),
-                      tit: item.name!,
-                      img: item.imgUrl,
-                      subTit: item.desc,
-                    ),
-                  ),
+                _playlistSection(
+                  MusiclistType.official,
+                  _official,
+                  _fetchAdList,
                 ),
-                MusCardCom(
-                  header: MusCardTit(tit: "推荐歌单", titClick: () {}),
-                  content: MusCardList<HomeMusListEntity>(
-                    items: _recommended.valueOrNull?.records ?? const [],
-                    loading: _recommended.isLoading,
-                    isError: _recommended.hasError,
-                    emptyText: '暂无推荐歌单',
-                    errorText: '推荐歌单加载失败，点击重试',
-                    onRetry: _fetchRecList,
-                    onClick: (v,i){
-                      context.push("${Routes.playlistDetail}/${v.id}");
-                    },
-                    cardBuilder: (item) => MusCardListCls(
-                      id: item.id.toString(),
-                      tit: item.name!,
-                      img: item.imgUrl,
-                      subTit: item.desc,
-                    ),
-                  ),
+                _playlistSection(
+                  MusiclistType.recommended,
+                  _recommended,
+                  _fetchRecList,
                 ),
                 MusCardCom(
                   header: MusCardTit(
@@ -334,6 +366,11 @@ class _HomePage extends ConsumerState<HomePage> {
                 ),
               ],
             ),
+          );
+          return RefreshIndicator(
+            edgeOffset: padding.top,
+            onRefresh: _refreshHome,
+            child: content,
           );
         },
       ),

@@ -7,6 +7,7 @@ import 'package:transientmobile/models/req/user_entity.dart';
 import 'package:transientmobile/models/music/playlist_detail_entity.dart';
 import 'package:transientmobile/models/search_result.dart';
 import 'package:transientmobile/pages/other/liked_music_page.dart';
+import 'package:transientmobile/pages/other/musiclist_detail_page.dart';
 import 'package:transientmobile/pages/other/playlist_detail_page.dart';
 import 'package:transientmobile/service/playlist_detail_repository.dart';
 import 'package:transientmobile/store/index.dart';
@@ -61,6 +62,73 @@ class _PagingRepository extends PlaylistDetailRepository {
 }
 
 void main() {
+  for (final available in [true, false]) {
+    testWidgets('home playlist empty state (available=$available)', (
+      tester,
+    ) async {
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: {
+                  'code': 200,
+                  'data': {
+                    'musListDetail': available
+                        ? {
+                            'id': 14,
+                            'name': '旅行',
+                            'account': {'username': '作者'},
+                          }
+                        : null,
+                    'musics': [],
+                    'total': 0,
+                  },
+                },
+              ),
+            );
+          },
+        ),
+      );
+      final handler = AudioPlayerHandlerImpl(player: TestPlayer());
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            playlistDetailRepositoryProvider.overrideWithValue(
+              PlaylistDetailRepository(dio: dio),
+            ),
+            musPlayProvider.overrideWith((ref) => MusPlaySlice(handler)),
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(Brightness.light, Colors.green),
+            home: const MusiclistDetailPage(id: '14', title: '首页歌单'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(available ? '暂无歌曲' : '歌单未开放或不存在'), findsOneWidget);
+      if (available) {
+        expect(find.text('作者'), findsOneWidget);
+        expect(
+          tester
+              .widget<FilledButton>(find.ancestor(
+                of: find.text('播放全部'),
+                matching: find.bySubtype<FilledButton>(),
+              ))
+              .onPressed,
+          isNull,
+        );
+      } else {
+        expect(find.text('播放全部'), findsNothing);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() => handler.dispose());
+      dio.close();
+    });
+  }
+
   for (final liked in [true, false]) {
     testWidgets('detail loads at bottom and retries failed page (liked=$liked)',
         (tester) async {

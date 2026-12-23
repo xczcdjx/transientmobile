@@ -1,6 +1,9 @@
 import 'package:transientmobile/models/router/LoginPageEntity.dart';
 import 'package:transientmobile/pages/auth/LoginPage.dart';
 import 'package:transientmobile/pages/auth/RegistryPage.dart';
+import 'package:transientmobile/pages/other/musiclist_detail_page.dart';
+import 'package:transientmobile/pages/other/musiclist_page.dart';
+import 'package:transientmobile/pages/other/user_musiclist_page.dart';
 import 'package:transientmobile/pages/settings/setting_list_page.dart';
 import 'package:transientmobile/pages/webview/LinkWebviewPage.dart';
 import 'package:transientmobile/router/RouterParams.dart';
@@ -34,6 +37,31 @@ final GoRouter router = GoRouter(
       builder: (context, state) => const LikedMusicPage(),
     ),
     GoRoute(
+      path: Routes.userMusiclist,
+      builder: (context, state) => UserMusiclistPage(),
+    ),
+    GoRoute(
+      path: Routes.musiclist,
+      builder: (context, state) {
+        final query = state.uri.queryParameters;
+        final type = MusiclistType.values.firstWhere(
+          (type) => query[RouterParams.type] == type.name,
+          orElse: () => query[RouterParams.title] == MusiclistType.recommended.title
+              ? MusiclistType.recommended
+              : MusiclistType.official,
+        );
+        return MusiclistPage(type: type);
+      },
+    ),
+    GoRoute(
+      path: '${Routes.musiclistDetail}/:id',
+      builder: (context, state) {
+        final title = state.uri.queryParameters[RouterParams.title];
+        final id = state.pathParameters['id']!;
+        return MusiclistDetailPage(title: title, id: id);
+      },
+    ),
+    GoRoute(
       path: '${Routes.playlistDetail}/:id',
       builder: (context, state) => PlaylistDetailPage(
         saved: state.uri.queryParameters['source'] == 'saved',
@@ -42,29 +70,18 @@ final GoRouter router = GoRouter(
             : SearchEntry(id: state.pathParameters['id']!, name: '歌单'),
       ),
     ),
-    GoRoute(
-      path: Routes.logs,
-      builder: (context, state) => const LogsPage(),
-    ),
+    GoRoute(path: Routes.logs, builder: (context, state) => const LogsPage()),
     GoRoute(
       path: Routes.liquidGlassTest,
       builder: (context, state) => const LiquidGlassTestPage(),
     ),
     GoRoute(
-        path: Routes.themeSettings,
-        builder: (context, state) => const ThemeSettingsPage()),
-    GoRoute(
-      path: Routes.home,
-      builder: (context, state) => const IndexPage(),
+      path: Routes.themeSettings,
+      builder: (context, state) => const ThemeSettingsPage(),
     ),
-    GoRoute(
-      path: Routes.test,
-      builder: (context, state) => const TestPage(),
-    ),
-    GoRoute(
-      path: Routes.test2,
-      builder: (context, state) => const TestPage2(),
-    ),
+    GoRoute(path: Routes.home, builder: (context, state) => const IndexPage()),
+    GoRoute(path: Routes.test, builder: (context, state) => const TestPage()),
+    GoRoute(path: Routes.test2, builder: (context, state) => const TestPage2()),
     GoRoute(
       path: '${Routes.detail}/:id',
       builder: (context, state) {
@@ -95,10 +112,7 @@ final GoRouter router = GoRouter(
         final link = state.uri.queryParameters[RouterParams.link] ?? '';
         final title = state.uri.queryParameters[RouterParams.title] ?? '';
         final uri = Uri.parse(link);
-        return LinkWebviewPage(
-          uri: uri,
-          title: title,
-        );
+        return LinkWebviewPage(uri: uri, title: title);
       },
     ),
     GoRoute(
