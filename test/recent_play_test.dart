@@ -125,6 +125,47 @@ void main() {
       await dir.delete(recursive: true);
     });
 
+    test('清空时等待在途上传，保留清空期间的新播放和游客记录', () async {
+      final guest = RecentPlay(dio, player: _noPlayback)..record(song(99));
+      final history = RecentPlay(
+        dio,
+        player: _noPlayback,
+        token: 'a',
+        account: 1,
+      );
+      final started = Completer<void>();
+      final release = Completer<void>();
+      final uploaded = Completer<void>();
+      beforeReply = (r) async {
+        if (requests.length == 1) {
+          started.complete();
+          await release.future;
+        } else if (requests.length == 3) {
+          uploaded.complete();
+        }
+      };
+      history.record(song(1));
+      await started.future;
+      final clearing = history.clearAll();
+      history.record(song(2));
+      release.complete();
+      await clearing;
+      await uploaded.future.timeout(const Duration(seconds: 2));
+      expect(history.items.single.id, '2');
+      final restored = RecentPlay(
+        dio,
+        player: _noPlayback,
+        token: 'a',
+        account: 1,
+      );
+      expect(restored.items.single.id, '2');
+      expect(requests.map((r) => r.method), ['POST', 'DELETE', 'POST']);
+      expect(guest.items.single.id, '99');
+      guest.dispose();
+      restored.dispose();
+      history.dispose();
+    });
+
     test('获取登录资料后自动同步，退出后恢复游客记录', () async {
       await HiveUtil.openBox(HiveKeys.user);
       final old = Http().dio;

@@ -9,6 +9,7 @@ class MusCardTit extends StatelessWidget {
     super.key,
     required this.tit,
     this.showArrow = true,
+    this.disableTrailBtn = false,
     this.padding = const EdgeInsets.only(top: 5, bottom: 10),
     this.trailTxt,
     this.subTit,
@@ -19,6 +20,7 @@ class MusCardTit extends StatelessWidget {
   String tit;
   String? subTit;
   bool showArrow;
+  bool disableTrailBtn;
   EdgeInsetsGeometry padding;
   String? trailTxt;
   VoidCallback? trailClick;
@@ -44,12 +46,8 @@ class MusCardTit extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                if(subTit!=null) Text(
-                  subTit!,
-                  style: TextStyle(
-                    color: muted,
-                  ),
-                ),
+                if (subTit != null)
+                  Text(subTit!, style: TextStyle(color: muted)),
                 Blank(w: 5),
                 if (showArrow)
                   Icon(Icons.chevron_right_rounded, size: 22, color: muted),
@@ -58,10 +56,16 @@ class MusCardTit extends StatelessWidget {
           ),
           if (trailTxt != null)
             TextButton(
-              onPressed: trailClick,
+              onPressed: () {
+                if (disableTrailBtn) return;
+                trailClick?.call();
+              },
               child: Text(
                 trailTxt!,
-                style: TextStyle(color: colors.primary, fontSize: 12),
+                style: TextStyle(
+                  color: disableTrailBtn ? muted : colors.primary,
+                  fontSize: 12,
+                ),
               ),
             ),
         ],

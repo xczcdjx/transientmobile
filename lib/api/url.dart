@@ -9,8 +9,8 @@ class BaseU {
   static const baseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: useLocalApi
-        // ? 'http://192.168.1.240:4599/client'
-        ? 'https://transient.cloud/client'
+        ? 'http://192.168.1.240:4599/client'
+        // ? 'https://transient.cloud/client'
         : 'https://transient.cloud/client',
   );
 }

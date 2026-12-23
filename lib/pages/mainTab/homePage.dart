@@ -211,10 +211,11 @@ class _HomePage extends ConsumerState<HomePage> {
                   header: MusCardTit(
                     tit: "最近播放",
                     subTit: " (${history.total})首",
+                    disableTrailBtn: history.total == 0,
                     trailTxt: history.loadingQueue ? "加载中…" : "Play All",
                     trailClick: history.canPlayAll
-                          ? () => history.playAll(history.total)
-                          : null,
+                        ? () => history.playAll(history.total)
+                        : null,
                     titClick: () => context.push(Routes.recentPlay),
                   ),
                   content: history.items.isEmpty
@@ -223,12 +224,16 @@ class _HomePage extends ConsumerState<HomePage> {
                           child: history.loading
                               ? const LinearProgressIndicator()
                               : history.failed
-                                  ? TextButton(
-                                      onPressed: history.refresh,
-                                      child: const Text('同步失败，点击重试'),
-                                    )
-                                  : Text('暂无播放记录',
-                                      style: TextStyle(color: colors.onSurfaceVariant)),
+                              ? TextButton(
+                                  onPressed: history.refresh,
+                                  child: const Text('同步失败，点击重试'),
+                                )
+                              : Text(
+                                  '暂无播放记录',
+                                  style: TextStyle(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
                         )
                       : MusCardList<SearchEntry>(
                           items: history.items.take(10).toList(),

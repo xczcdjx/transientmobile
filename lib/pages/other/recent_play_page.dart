@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oktoast/oktoast.dart';
 
 import '../../components/music/song_cover.dart';
 import '../../models/search_result.dart';
@@ -35,6 +36,38 @@ class _RecentPlayPageState extends ConsumerState<RecentPlayPage> {
     });
   }
 
+  Future<void> _clearHistory(RecentPlay history) async {
+    if (history.requiresClearConfirmation) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('清空最近播放？'),
+          content: const Text('当前账号在本机和云端的全部播放记录都将删除，清空后无法恢复。'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              child: const Text('清空全部'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true ||
+          !mounted ||
+          !identical(history, ref.read(recentPlayProvider))) {
+        return;
+      }
+    }
+    await history.clearAll();
+    showToast("最近播放记录已清除");
+  }
+
   @override
   Widget build(BuildContext context) {
     final history = ref.watch(recentPlayProvider);
@@ -60,6 +93,14 @@ class _RecentPlayPageState extends ConsumerState<RecentPlayPage> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: '清空最近播放',
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: history.canClear ? () => _clearHistory(history) : null,
+          ),
+          const SizedBox(width: 6),
+        ],
         title: const Text(
           '最近播放',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),

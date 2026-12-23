@@ -19,6 +19,73 @@ import 'audio_handler_test.dart' show TestPlayer;
 
 void main() {
   for (final cloud in [false, true]) {
+    testWidgets('清空最近播放仅登录后需要确认 cloud=$cloud', (tester) async {
+      var deletes = 0;
+      final dio = Dio();
+      if (cloud) dio.options.headers['Authorization'] = 'test';
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (r, h) {
+            expect(cloud, isTrue);
+            expect(r.path, MineU.recentPlay);
+            if (r.method == 'DELETE') deletes++;
+            h.resolve(
+              Response(
+                requestOptions: r,
+                statusCode: 200,
+                data: {
+                  'code': 200,
+                  'data': {
+                    'total': 21,
+                    'records': [
+                      {'id': 1, 'name': '歌曲1'},
+                    ],
+                  },
+                },
+              ),
+            );
+          },
+        ),
+      );
+      final handler = AudioPlayerHandlerImpl(player: TestPlayer());
+      final slice = MusPlaySlice(handler);
+      final history = cloud
+          ? RecentPlay(dio, player: () => slice, token: 'test', account: 1)
+          : RecentPlay(dio, player: () => slice);
+      if (!cloud) history.record(const MediaItem(id: '1', title: '歌曲1'));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            musPlayProvider.overrideWith((ref) => slice),
+            recentPlayProvider.overrideWith((ref) => history),
+          ],
+          child: const MaterialApp(home: RecentPlayPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final clear = find.byTooltip('清空最近播放');
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      if (cloud) {
+        expect(deletes, 0);
+        await tester.tap(find.text('取消'));
+        await tester.pumpAndSettle();
+        expect(history.total, 21);
+        expect(deletes, 0);
+        await tester.tap(clear);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('清空全部'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(deletes, cloud ? 1 : 0);
+      expect(history.hasMore, isFalse);
+      expect(find.text('共 0 首'), findsOneWidget);
+      expect(find.text('暂无播放记录'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(handler.dispose);
+    });
+
     testWidgets('最近播放顶部显示总数并播放完整队列 cloud=$cloud', (tester) async {
       final old = Http().dio;
       addTearDown(() => Http().dio = old);

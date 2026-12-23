@@ -66,10 +66,61 @@ class RecentPlay extends ChangeNotifier {
   int _page = 0;
   Future<void>? _syncing;
 
+  bool _clearing = false;
+  bool get requiresClearConfirmation => _token != null;
+  bool get canClear => _ready && (_token == null || _active);
+
+  Future<void> clearAll() async {
+    if (!canClear) return;
+    _clearing = true;
+    final snapshot = Map.of(_local);
+    notifyListeners();
+    try {
+      if (_token != null) {
+        // Finish any in-flight upload before deleting the account's history.
+        await _syncing;
+        if (!_active) return;
+        final response = await _dio.delete<dynamic>(
+          MineU.recentPlay,
+          cancelToken: _cancel,
+        );
+        if (!_active) return;
+        if (searchMap(response.data)['code'] != 200) {
+          throw const ApiRequestException(message: '清空最近播放失败，请重试');
+        }
+      }
+      // Preserve songs started after the user confirmed clearing.
+      _local.removeWhere((id, entry) => identical(snapshot[id], entry));
+      _loaded
+        ..clear()
+        ..addAll(_local);
+      _items = _local.values.toList().reversed.toList();
+      _page = _serverTotal = 0;
+      hasMore = failed = false;
+      _save();
+    } catch (error) {
+      if (_active) {
+        AppLog.warning('清空最近播放失败', error);
+        Http().showError('清空最近播放失败，请重试');
+      }
+    } finally {
+      _clearing = false;
+      if (!_cancel.isCancelled) {
+        notifyListeners();
+        if (_token != null && _local.isNotEmpty) unawaited(_sync());
+      }
+    }
+  }
+
   bool _loadingQueue = false;
   bool get loadingQueue => _loadingQueue;
-  bool get canPlayAll =>
-      items.isNotEmpty && !loading && !loadingQueue && !_cancel.isCancelled;
+  bool get canPlayAll => _ready;
+  bool get _ready =>
+      items.isNotEmpty &&
+      !loading &&
+      !loadingQueue &&
+      !_clearing &&
+      !_cancel.isCancelled;
 
   Future<void> playAll(int total) async {
     if (!canPlayAll || total <= 0) return;
@@ -118,7 +169,7 @@ class RecentPlay extends ChangeNotifier {
     _items = [entry, ..._items.where((e) => e.id != entry.id)];
     _save();
     notifyListeners();
-    if (_token != null) unawaited(_sync());
+    if (_token != null && !_clearing) unawaited(_sync());
   }
 
   void _save() {
@@ -150,7 +201,7 @@ class RecentPlay extends ChangeNotifier {
 
   Future<void> _upload() async {
     try {
-      while (_active) {
+      while (_active && !_clearing) {
         final batch = _local.values
             .where((e) => e.raw['pending'] == true)
             .take(50)
@@ -198,7 +249,9 @@ class RecentPlay extends ChangeNotifier {
   Future<void> next() => _load(_page + 1);
 
   Future<void> _load(int page) async {
-    if (loading || _token == null || _key == null || !_active) return;
+    if (_clearing || loading || _token == null || _key == null || !_active) {
+      return;
+    }
     loading = true;
     failed = false;
     notifyListeners();
