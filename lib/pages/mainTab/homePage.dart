@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +22,7 @@ import '../../components/music/play_all.dart';
 import '../../router/routes.dart';
 import '../../components/common/scroll_fade_app_bar.dart';
 import '../../extensions/customColors.dart';
+import '../../extensions/greeting.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({
@@ -38,6 +41,9 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePage extends ConsumerState<HomePage> {
   final _scrollController = ScrollController();
+  Timer? _greetingTimer;
+  late final AppLifecycleListener _lifecycle;
+  late String _greeting;
   static const _fadeStart = 24.0;
   static const _fadeDistance = 56.0;
   final http = Http();
@@ -46,31 +52,35 @@ class _HomePage extends ConsumerState<HomePage> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _greetingTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
+    _updateGreeting();
+    _lifecycle = AppLifecycleListener(onResume: _refreshGreeting);
     _fetchUploadList();
   }
 
+  void _refreshGreeting() => setState(_updateGreeting);
+
+  void _updateGreeting() {
+    final now = DateTime.now();
+    final greeting = now.greeting;
+    _greeting = greeting.text;
+    _greetingTimer?.cancel();
+    _greetingTimer = Timer(greeting.nextChange.difference(now), _refreshGreeting);
+  }
+
   Widget _merryTxt(UserEntity info) {
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: "晚上好",
-            children: [
-              if (info.nickname != null) const TextSpan(text: ","),
-              TextSpan(text: info.nickname),
-            ],
-            style: const TextStyle(fontSize: 15),
-          ),
-        ],
-      ),
+    final nickname = info.nickname?.trim() ?? '';
+    return Text(
+      nickname.isEmpty ? _greeting : '$_greeting，$nickname',
+      style: const TextStyle(fontSize: 15),
     );
   }
 

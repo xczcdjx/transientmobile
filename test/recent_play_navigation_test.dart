@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:oktoast/oktoast.dart';
 import 'package:transientmobile/api/index.dart';
 import 'package:transientmobile/components/common/music/musCardCom.dart';
 import 'package:transientmobile/models/search_result.dart';
@@ -59,7 +60,7 @@ void main() {
             musPlayProvider.overrideWith((ref) => slice),
             recentPlayProvider.overrideWith((ref) => history),
           ],
-          child: const MaterialApp(home: RecentPlayPage()),
+          child: OKToast(child: const MaterialApp(home: RecentPlayPage())),
         ),
       );
       await tester.pumpAndSettle();
@@ -82,6 +83,8 @@ void main() {
       expect(history.hasMore, isFalse);
       expect(find.text('共 0 首'), findsOneWidget);
       expect(find.text('暂无播放记录'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.runAsync(handler.dispose);
     });
