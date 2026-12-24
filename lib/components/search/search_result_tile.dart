@@ -2,6 +2,8 @@ import 'package:transientmobile/components/music/song_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:transientmobile/extensions/assetsImage.dart';
+import 'package:share_plus/share_plus.dart';
+import '../music/favorite_actions.dart';
 import '../../models/search_result.dart';
 import '../../widgets/app_menu.dart';
 import '../../store/index.dart';
@@ -60,15 +62,21 @@ class SearchArtwork extends StatelessWidget {
   }
 }
 
+enum _PlaybackAction { play, next, append }
+
 class SearchSongTile extends ConsumerWidget {
   const SearchSongTile({super.key, required this.entry});
 
   final SearchEntry entry;
 
-  Future<void> _act(BuildContext context, WidgetRef ref, String action) async {
+  Future<void> _act(
+    BuildContext context,
+    WidgetRef ref,
+    _PlaybackAction action,
+  ) async {
     final actions = ref.read(musPlayProvider.notifier);
     try {
-      if (action == 'play') {
+      if (action == _PlaybackAction.play) {
         await actions.addMusOne(entry.toMediaItem());
       } else {
         if (ref.read(musPlayProvider).playList.any((s) => s.id == entry.id)) {
@@ -79,7 +87,7 @@ class SearchSongTile extends ConsumerWidget {
           }
           return;
         }
-        if (action == 'next') {
+        if (action == _PlaybackAction.next) {
           actions.insertAt(
             ref.read(musPlayProvider).curIndex + 1,
             entry.toMediaItem(),
@@ -89,7 +97,11 @@ class SearchSongTile extends ConsumerWidget {
         }
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(action == 'next' ? '已设为下一首播放' : '已加入播放队列')),
+            SnackBar(
+              content: Text(
+                action == _PlaybackAction.next ? '已设为下一首播放' : '已加入播放队列',
+              ),
+            ),
           );
         }
       }
@@ -107,12 +119,33 @@ class SearchSongTile extends ConsumerWidget {
     final playing = ref.watch(
       musPlayProvider.select((s) => s.curSong?.id == entry.id && s.isPlaying),
     );
+    final isFav = ref.watch(
+      userProvider.select(
+        (s) => s.containsFavorite(FavoriteKind.song, entry.id),
+      ),
+    );
     final payload = searchMap(entry.raw['payload']);
     final album = payload['album']?.toString();
     final subtitle = [
       entry.subtitle,
       if (album != null && album != entry.subtitle) album,
     ].where((s) => s.isNotEmpty).join(' · ');
+
+    Future<void> share() async {
+      final box = context.findRenderObject()! as RenderBox;
+      try {
+        await Share.share(
+          [entry.name, entry.subtitle].where((s) => s.isNotEmpty).join(' - '),
+          sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+        );
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('分享失败，请重试')));
+        }
+      }
+    }
 
     Future<void> openMenu() => showAppMenu(
       context,
@@ -123,38 +156,33 @@ class SearchSongTile extends ConsumerWidget {
         AppMenuItem(
           label: '下一首播放',
           icon: Icons.playlist_add_rounded,
-          onTap: () => _act(context, ref, 'next'),
+          onTap: () => _act(context, ref, _PlaybackAction.next),
         ),
         AppMenuItem(
           label: '播放 / 暂停',
           icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-          onTap: () => _act(context, ref, 'play'),
+          onTap: () => _act(context, ref, _PlaybackAction.play),
         ),
         AppMenuItem(
-          label: '添加至喜欢',
-          icon: Icons.favorite_outline,
-          onTap: () => _act(context, ref, 'favorite'),
+          label: isFav ? '取消喜欢' : '添加至喜欢',
+          icon: isFav ? Icons.favorite : Icons.favorite_outline,
+          iconColor: isFav ? Colors.redAccent : null,
+          onTap: () =>
+              toggleUserFavorite(context, ref, FavoriteKind.song, entry.id),
         ),
         AppMenuItem(
           label: '收藏到歌单',
           icon: Icons.add_box_outlined,
-          onTap: () => _act(context, ref, 'favorite'),
+          onTap: () => choosePlaylist(context, ref, entry.id),
         ),
         AppMenuItem(
-          label: '下载',
-          icon: Icons.download,
-          onTap: () => _act(context, ref, 'download'),
+          label: '加入播放队列',
+          icon: Icons.queue_music_rounded,
+          onTap: () => _act(context, ref, _PlaybackAction.append),
         ),
-        AppMenuItem(
-          label: '评论',
-          icon: Icons.comment,
-          onTap: () => _act(context, ref, 'comment'),
-        ),
-        AppMenuItem(
-          label: '分享',
-          icon: Icons.share_outlined,
-          onTap: () => _act(context, ref, 'share'),
-        ),
+        const AppMenuItem(label: '下载', icon: Icons.download),
+        const AppMenuItem(label: '评论', icon: Icons.comment),
+        AppMenuItem(label: '分享', icon: Icons.share_outlined, onTap: share),
       ],
     );
 
@@ -179,7 +207,7 @@ class SearchSongTile extends ConsumerWidget {
         subtitle: subtitle.isEmpty
             ? null
             : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-        onTap: () => _act(context, ref, 'play'),
+        onTap: () => _act(context, ref, _PlaybackAction.play),
         trailing: IconButton(
           tooltip: '歌曲操作',
           onPressed: openMenu,

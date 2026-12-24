@@ -7,6 +7,7 @@ import '../../components/common/back_to_top_button.dart';
 import '../../components/common/user_avatar.dart';
 import '../../components/search/search_result_tile.dart';
 import '../../components/music/play_all.dart';
+import '../../components/music/favorite_actions.dart';
 import '../../models/music/playlist_detail_entity.dart';
 import '../../models/search_result.dart';
 import '../../music/musBotScreen.dart';
@@ -122,7 +123,26 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
   Widget build(BuildContext context) {
     _scheduleLoadCheck();
     final colors = Theme.of(context).colorScheme;
-    final user = ref.watch(userProvider).info;
+    final session = ref.watch(userProvider);
+    final user = session.info;
+    final listId = widget.entry?.id;
+    final canCollect = widget.kind == PlaylistDetailKind.saved && listId != null;
+    final collected = canCollect &&
+        session.containsFavorite(FavoriteKind.playlist, listId);
+    if (_liked) {
+      ref.listen(userProvider.select((s) => s.likeRecords.musicIds), (old, ids) {
+        if (old == null || ids == null) return;
+        final removed = old.toSet().difference(ids.toSet());
+        if (removed.isEmpty) return;
+        setState(() {
+          _songs.removeWhere((song) => removed.contains(int.tryParse(song.id)));
+          _total = (_total - removed.length).clamp(0, _total);
+          // 删除使后续歌曲前移，下一次从未填满的页开始，_load 会按 ID 去重。
+          if (_hasMore && !_loading) _page = _songs.length ~/ 20;
+        });
+        if (_page == 0 && _hasMore && !_loading) _load();
+      });
+    }
     final title =
         _liked ? '我喜欢的音乐' : _detail?.name ?? widget.entry?.name ?? '歌单';
     final image = [
@@ -284,7 +304,12 @@ class _PlaylistDetailViewState extends ConsumerState<PlaylistDetailView> {
                           widget.onComment),
                       _separator(colors),
                       _action(
-                          Icons.library_add_outlined, '收藏', widget.onCollect),
+                          collected ? Icons.library_add_check : Icons.library_add_outlined,
+                          collected ? '取消收藏' : '收藏',
+                          widget.onCollect ?? (canCollect
+                              ? () => toggleUserFavorite(context, ref,
+                                  FavoriteKind.playlist, listId)
+                              : null)),
                     ]),
                   ),
                 ]),

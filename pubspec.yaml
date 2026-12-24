@@ -70,6 +70,7 @@ dependencies:
       path: packages/shared_preferences/shared_preferences
       ref: br_shared_preferences-v2.5.4_ohos
   oktoast: ^3.4.0
+  share_plus: ^7.2.0
   google_nav_bar: ^5.0.7
   window_manager: 0.5.1
   audioplayers:

@@ -8,12 +8,18 @@ class AppMenuItem {
     required this.label,
     this.icon,
     this.iconColor,
+    this.leading,
+    this.subtitle,
+    this.trailing,
     this.onTap,
   });
 
   final String label;
   final IconData? icon;
   final Color? iconColor;
+  final Widget? leading;
+  final Widget? subtitle;
+  final Widget? trailing;
   final VoidCallback? onTap;
 }
 
@@ -24,6 +30,7 @@ Future<void> showAppMenu(
   String? title,
   String? subtitle,
   Widget? artwork,
+  double? maxHeight,
 }) async {
   if (items.isEmpty) return;
   final colors = Theme.of(context).colorScheme;
@@ -35,6 +42,9 @@ Future<void> showAppMenu(
     useSafeArea: true,
     showDragHandle: false,
     isScrollControlled: true,
+    constraints: maxHeight == null
+        ? null
+        : BoxConstraints(maxHeight: maxHeight, maxWidth: 640),
     backgroundColor: dark ? const Color(0xff1c1c20) : colors.surface,
     barrierColor: Colors.black54,
     shape: const RoundedRectangleBorder(
@@ -111,17 +121,34 @@ Future<void> showAppMenu(
                 for (final item in items)
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 22),
-                    minTileHeight: 48,
+                    minTileHeight: item.subtitle == null ? 48 : 70,
                     horizontalTitleGap: 16,
                     minLeadingWidth: 22,
-                    textColor: foreground,
-                    iconColor: item.iconColor ?? foreground,
-                    leading: item.icon == null
-                        ? null
-                        : Icon(item.icon, size: 22),
+                    textColor: foreground.withValues(
+                      alpha: item.onTap == null ? 0.5 : 1,
+                    ),
+                    iconColor:
+                        item.iconColor ??
+                        foreground.withValues(
+                          alpha: item.onTap == null ? 0.5 : 1,
+                        ),
+                    leading:
+                        item.leading ??
+                        (item.icon == null ? null : Icon(item.icon, size: 22)),
+                    subtitle: item.subtitle,
+                    trailing: item.trailing,
                     title: Text(
                       item.label,
-                      style: const TextStyle(fontSize: 15),
+                      maxLines: item.subtitle == null ? null : 1,
+                      overflow: item.subtitle == null
+                          ? null
+                          : TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: item.subtitle == null
+                            ? FontWeight.normal
+                            : FontWeight.w600,
+                      ),
                     ),
                     enabled: item.onTap != null,
                     onTap: item.onTap == null

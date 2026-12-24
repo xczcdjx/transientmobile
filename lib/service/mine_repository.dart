@@ -67,3 +67,58 @@ class MineRepository {
     return SearchResultsPage.fromJson({...data, 'records': rows});
   }
 }
+
+typedef PlaylistChoice = ({
+  int id,
+  String name,
+  String? image,
+  int? count,
+  bool? isPrivate,
+  bool included,
+});
+
+extension PlaylistActions on MineRepository {
+  Future<List<PlaylistChoice>> playlistChoices(
+      int songId, bool Function() current) async {
+    final response = await _dio.get<dynamic>(MusicU.musListMusIds);
+    final body = searchMap(response.data);
+    if (body['code'] != 200) {
+      throw ApiRequestException(
+          message: (body['msg'] ?? body['message'] ?? '加载歌单失败').toString());
+    }
+    final lists = searchMap(body['data'])['musLists'] as List;
+    final songsByList = <String, List>{
+      for (final list in lists) "${list['id']}": list['musics'] as List,
+    };
+    final result = <PlaylistChoice>[];
+    for (var index = 1; current(); index++) {
+      final data = await page(MusicU.musList, index, CancelToken());
+      for (final item in data.records) {
+        final songs = songsByList[item.id];
+        result.add((
+          id: int.parse(item.id),
+          name: item.name,
+          image: item.image,
+          count: item.musicCount ?? songs?.length,
+          isPrivate: switch (item.raw['isPrivate']) {
+            true || 1 || '1' || 'true' => true,
+            false || 0 || '0' || 'false' => false,
+            _ => null,
+          },
+          included: songs?.any((id) => '$id' == '$songId') ?? false,
+        ));
+      }
+      if (data.records.isEmpty || index * 20 >= data.total) break;
+    }
+    return result;
+  }
+
+  Future<void> addSong(int listId, int songId) async {
+    final response = await _dio.post<dynamic>(MusicU.setMusOnList,
+        data: {'id': listId, 'musicIds': [songId], 'behavior': 'add'});
+    final body = searchMap(response.data);
+    if (body['code'] != 200) {
+      throw ApiRequestException(message: (body['msg'] ?? body['message'] ?? '收藏失败').toString());
+    }
+  }
+}

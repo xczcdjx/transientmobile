@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/index.dart';
 import '../../components/common/PagedListView.dart';
 import '../../components/music/play_all.dart';
+import '../../components/music/favorite_actions.dart';
 import '../../models/req/recent_up_entity.dart';
 import '../../models/comModels.dart';
 import '../../store/index.dart';
@@ -149,7 +150,8 @@ class _LibrarySong extends ConsumerWidget {
         (state) => state.curSong?.id == item.id.toString() && state.isPlaying));
     final artist = item.payload.singerNames;
     final cover = scaleSizeUrlEmpty(item.imgUrl ?? item.payload?.imgUrl) ?? '';
-    // Keep the two decorative icons outside the playback hit area.
+    final liked = ref.watch(userProvider.select(
+        (s) => s.containsFavorite(FavoriteKind.song, item.id.toString())));
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
@@ -190,9 +192,15 @@ class _LibrarySong extends ConsumerWidget {
         IconTheme(
           data: IconThemeData(
               size: 20, color: colors.onSurfaceVariant.withValues(alpha: .8)),
-          child: const Row(children: [
-            SizedBox(width: 36, child: Icon(Icons.favorite_border_rounded)),
-            SizedBox(width: 36, child: Icon(Icons.more_horiz_rounded)),
+          child: Row(children: [
+            SizedBox(width: 36, child: IconButton(
+                tooltip: liked ? '取消喜欢' : '添加至喜欢',
+                padding: EdgeInsets.zero,
+                onPressed: () => toggleUserFavorite(context, ref,
+                    FavoriteKind.song, item.id.toString()),
+                icon: Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                    color: liked ? Colors.redAccent : null))),
+            const SizedBox(width: 36, child: Icon(Icons.more_horiz_rounded)),
           ]),
         ),
       ]),

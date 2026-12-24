@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../components/music/comControl.dart';
+import '../components/music/favorite_actions.dart';
 import '../components/music/comPlaySeek.dart';
 import '../components/music/quality_selector.dart';
 import '../extensions/assetsImage.dart';
@@ -93,8 +94,8 @@ class MusScreen extends ConsumerWidget {
                                     ? Colors.pinkAccent
                                     : colors.onSurface,
                                 quality: AppGlass.quality,
-                                enabled: actions.onFavorite != null,
-                                onTap: () => actions.toggleFavorite(song.id)),
+                                onTap: () => toggleUserFavorite(
+                                    context, ref, FavoriteKind.song, song.id)),
                             const SizedBox(width: 8),
                             GlassButton(
                                 width: 44,

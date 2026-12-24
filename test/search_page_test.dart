@@ -1,4 +1,7 @@
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:transientmobile/router/routes.dart';
+import 'package:transientmobile/components/search/search_result_tile.dart';
 import 'package:transientmobile/styles/theme.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -73,6 +76,33 @@ void main() {
     activeHandler = handler;
     return container;
   }
+
+  testWidgets('guest song actions push login without touching the queue',
+      (tester) async {
+    final handler = AudioPlayerHandlerImpl(player: TestPlayer());
+    final slice = MusPlaySlice(handler);
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => const Scaffold(
+          body: SearchSongTile(entry: SearchEntry(id: '42', name: '歌曲')))),
+      GoRoute(path: Routes.login, builder: (_, __) => const Scaffold(body: Text('登录页'))),
+    ]);
+    await tester.pumpWidget(ProviderScope(
+        overrides: [musPlayProvider.overrideWith((ref) => slice)],
+        child: MaterialApp.router(routerConfig: router)));
+    for (final label in ['添加至喜欢', '收藏到歌单']) {
+      await tester.tap(find.byTooltip('歌曲操作'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.text('登录页'), findsOneWidget);
+      expect(slice.curMedia, isNull);
+      router.pop();
+      await tester.pumpAndSettle();
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    router.dispose();
+    await tester.runAsync(() => handler.dispose());
+  });
 
   testWidgets(
       'empty search, suggestions, catalog navigation and playback work on a narrow screen',

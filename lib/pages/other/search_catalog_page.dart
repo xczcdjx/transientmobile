@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../components/search/search_result_tile.dart';
+import '../../components/music/favorite_actions.dart';
+import '../../store/index.dart';
 import '../../models/search_result.dart';
 import '../../service/search_repository.dart';
 
@@ -66,8 +68,19 @@ class _SearchCatalogPageState extends ConsumerState<SearchCatalogPage> {
   @override
   Widget build(BuildContext context) {
     final entry = _entry ?? widget.entry;
+    final singer = widget.kind == SearchKind.artists;
+    final followed = singer && ref.watch(userProvider.select(
+        (s) => s.containsFavorite(FavoriteKind.singer, widget.entry.id)));
     return Scaffold(
-      appBar: AppBar(title: Text(widget.kind.label)),
+      appBar: AppBar(title: Text(widget.kind.label), actions: [
+        if (singer)
+          TextButton.icon(
+            onPressed: () => toggleUserFavorite(context, ref,
+                FavoriteKind.singer, widget.entry.id),
+            icon: Icon(followed ? Icons.check : Icons.add),
+            label: Text(followed ? '取消关注' : '关注歌手'),
+          ),
+      ]),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

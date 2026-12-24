@@ -14,6 +14,7 @@ import 'package:transientmobile/utils/HiveUtil.dart';
 import 'package:transientmobile/widgets/request_error_host.dart';
 
 class _Adapter implements HttpClientAdapter {
+  final requests = <RequestOptions>[];
   int status = 200;
   String body = '{"code":200,"data":{"id":1,"username":"cached-user"}}';
   DioExceptionType? failure;
@@ -23,6 +24,7 @@ class _Adapter implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? stream,
       Future<void>? cancelFuture) async {
+    requests.add(options);
     started?.complete();
     await pending?.future;
     if (failure != null) {
@@ -59,6 +61,47 @@ void main() {
     http.dio.options.headers.remove('Authorization');
     await Hive.close();
     await directory.delete(recursive: true);
+  });
+
+  test('favorites require login and send the correct target type', () async {
+    adapter.requests.clear();
+    for (final kind in FavoriteKind.values) {
+      adapter.body = '{"code":200,"data":{"likeRecords":{"musicIds":[5],"singerIds":[6],"musicListIds":[7]}}}';
+      final id = 5 + kind.index;
+      expect(await user.toggleFavorite(kind, '$id'), isTrue);
+      final request = adapter.requests[adapter.requests.length - 2];
+      expect(request.method, 'POST');
+      expect(request.path, MineU.favorite);
+      expect(request.data, {'id': id, 'type': '${kind.index + 1}'});
+      expect(adapter.requests.last.path, MineU.favoriteIds);
+      expect(user.state.containsFavorite(kind, '$id'), isTrue);
+    }
+    adapter.body = '{"code":403,"msg":"失败"}';
+    await expectLater(user.toggleFavorite(FavoriteKind.song, '5'),
+        throwsA(isA<ApiRequestException>()));
+    expect(user.state.containsFavorite(FavoriteKind.song, '5'), isTrue);
+    adapter.body = '{"code":200,"data":{"likeRecords":{"musicIds":[]}}}';
+    expect(await user.toggleFavorite(FavoriteKind.song, '5'), isFalse);
+    await user.clear();
+    adapter.requests.clear();
+    expect(await user.toggleFavorite(FavoriteKind.song, '5'), isNull);
+    await user.getFavoriteIds();
+    expect(adapter.requests, isEmpty);
+    expect(user.state.containsFavorite(FavoriteKind.playlist, '7'), isFalse);
+  });
+
+  test('duplicate taps and stale account writes are ignored', () async {
+    adapter.requests.clear();
+    adapter.started = Completer<void>();
+    adapter.pending = Completer<void>();
+    final pending = user.toggleFavorite(FavoriteKind.song, '42');
+    await adapter.started!.future;
+    expect(await user.toggleFavorite(FavoriteKind.song, '42'), isNull);
+    await user.setToken('Bearer another');
+    adapter.pending!.complete();
+    expect(await pending, isNull);
+    expect(adapter.requests, hasLength(1));
+    expect(user.state.containsFavorite(FavoriteKind.song, '42'), isFalse);
   });
 
   Future<void> mount(WidgetTester tester) async {

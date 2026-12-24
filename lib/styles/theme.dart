@@ -87,6 +87,22 @@ ThemeData buildAppTheme(Brightness brightness, Color accent) {
     scaffoldBackgroundColor: background,
     canvasColor: background,
     cardColor: surface,
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      width: 280,
+      insetPadding: const EdgeInsets.only(bottom: 12),
+      elevation: 5,
+      backgroundColor: Color.alphaBlend(
+          scheme.primary.withValues(alpha: dark ? .10 : .06), surface),
+      contentTextStyle: base.textTheme.bodyMedium?.copyWith(
+          color: scheme.onSurface, fontWeight: FontWeight.w500),
+      actionTextColor: scheme.primary,
+      closeIconColor: scheme.onSurfaceVariant,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.primary.withValues(alpha: .18)),
+      ),
+    ),
     cardTheme: CardThemeData(
       color: surface,
       elevation: 0,
