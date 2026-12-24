@@ -44,6 +44,7 @@ class PlaybackStorage {
                       : PlayMode.sequence);
       final ids = (raw?['randomIdList'] as List?)?.cast<String>() ?? <String>[];
       final uniqueIds = items.map((item) => item.id).toSet();
+      final pending = raw?['playNextIds'];
       final validShuffle = mode == PlayMode.random &&
           ids.length == uniqueIds.length &&
           ids.toSet().containsAll(uniqueIds);
@@ -57,6 +58,9 @@ class PlaybackStorage {
         MusPlayState(
           playList: List.unmodifiable(items),
           curIndex: index,
+          playNextIds: pending is List
+              ? List.unmodifiable(pending.whereType<String>().where(uniqueIds.contains))
+              : const [],
           mode: mode == PlayMode.random && !validShuffle
               ? PlayMode.sequence
               : mode,
@@ -89,6 +93,7 @@ class PlaybackStorage {
                 .toList(),
             'curIndex': state.curIndex,
             'mode': state.mode.name,
+            'playNextIds': state.playNextIds,
             'randomIdList': state.randomIdList,
             'positionMs': position.inMilliseconds,
           },

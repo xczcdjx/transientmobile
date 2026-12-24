@@ -78,32 +78,29 @@ class SearchSongTile extends ConsumerWidget {
     try {
       if (action == _PlaybackAction.play) {
         await actions.addMusOne(entry.toMediaItem());
-      } else {
-        if (ref.read(musPlayProvider).playList.any((s) => s.id == entry.id)) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('歌曲已在播放队列中')));
-          }
-          return;
-        }
-        if (action == _PlaybackAction.next) {
-          actions.insertAt(
-            ref.read(musPlayProvider).curIndex + 1,
-            entry.toMediaItem(),
-          );
+        return;
+      }
+      final queue = ref.read(musPlayProvider);
+      final String message;
+      if (action == _PlaybackAction.next) {
+        if (queue.playNextIds.contains(entry.id)) {
+          message = '已在待播列表中';
         } else {
-          actions.append([entry.toMediaItem()]);
+          await actions.playNext(entry.toMediaItem());
+          message = queue.playNextIds.isEmpty
+              ? '已设为下一首播放'
+              : '已排在待播第 ${queue.playNextIds.length + 1} 首';
         }
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                action == _PlaybackAction.next ? '已设为下一首播放' : '已加入播放队列',
-              ),
-            ),
-          );
-        }
+      } else if (queue.playList.any((s) => s.id == entry.id)) {
+        message = '歌曲已在播放队列中';
+      } else {
+        actions.append([entry.toMediaItem()]);
+        message = '已加入播放队列';
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
       }
     } catch (_) {
       if (context.mounted) {

@@ -33,6 +33,7 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
       final changed = !identical(previousState.playList, next.playList) ||
           previousState.curIndex != next.curIndex ||
           previousState.mode != next.mode ||
+          !identical(previousState.playNextIds, next.playNextIds) ||
           !identical(previousState.randomIdList, next.randomIdList) ||
           previousState.isPlaying != next.isPlaying;
       if (previousState.curSong?.id != next.curSong?.id) {
@@ -57,7 +58,7 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
     });
     handler.onCompleted = (_) async {
       if (state.playList.isEmpty) return;
-      if (state.mode == PlayMode.single) {
+      if (state.mode == PlayMode.single && state.playNextIds.isEmpty) {
         await _playCurrent();
       } else {
         await next();
@@ -106,12 +107,16 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
       {int startIndex = 0, bool autoPlay = true}) async {
     if (list.isEmpty) {
       state = state.copyWith(
-          playList: const [], curIndex: 0, randomIdList: const []);
+          playList: const [],
+          curIndex: 0,
+          randomIdList: const [],
+          playNextIds: const []);
       await handler.setMediaItemOnly(null);
       return;
     }
     final idx = startIndex.clamp(0, list.length - 1);
-    state = state.copyWith(playList: List.unmodifiable(list), curIndex: idx);
+    state = state.copyWith(
+        playList: List.unmodifiable(list), curIndex: idx, playNextIds: const []);
     _rebuildShuffleIfNeeded();
     if (autoPlay) {
       await _playCurrent();
@@ -125,6 +130,44 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
     final newList = [...state.playList, ...items];
     state = state.copyWith(playList: List.unmodifiable(newList));
     _rebuildShuffleIfNeeded();
+  }
+
+  /// 按点选顺序插到当前曲目后。已有曲目只移动，不打断当前播放。
+  Future<void> playNext(MediaItem item) async {
+    final current = state.curSong;
+    if (current == null) {
+      await setQueue([item], autoPlay: false);
+      return;
+    }
+    if (state.playNextIds.contains(item.id)) return;
+    final pending = [...state.playNextIds, item.id];
+    final list = [...state.playList];
+    var cursor = state.curIndex;
+    if (item.id != current.id) {
+      final old = list.indexWhere((song) => song.id == item.id);
+      final song = old < 0 ? item : list.removeAt(old);
+      if (old >= 0 && old < cursor) cursor--;
+      final queued = state.playNextIds.toSet();
+      final last = list.lastIndexWhere((s) => queued.contains(s.id));
+      list.insert((last > cursor ? last : cursor) + 1, song);
+    }
+    state = state.copyWith(
+      playList: List.unmodifiable(list),
+      curIndex: cursor,
+      playNextIds: List.unmodifiable(pending),
+      randomIdList: state.isShuffling
+          ? _withPending(state.randomIdList, pending)
+          : state.randomIdList,
+    );
+  }
+
+  /// 维持本轮其余歌曲的随机顺序，避免播完插队歌曲后重新洗牌。
+  List<String> _withPending(Iterable<String> ids, List<String> pending) {
+    final current = state.curSong?.id;
+    final queued = pending.where((id) => id != current).toSet();
+    final order = ids.where((id) => !queued.contains(id)).toList();
+    order.insertAll(order.indexOf(current ?? '') + 1, queued);
+    return List.unmodifiable(order);
   }
 
   /// 插入
@@ -181,24 +224,33 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
 
     if (list.isEmpty) {
       state = state.copyWith(
-          playList: const [], curIndex: 0, randomIdList: const []);
+          playList: const [],
+          curIndex: 0,
+          randomIdList: const [],
+          playNextIds: const []);
       await handler.setMediaItemOnly(null);
       return;
     }
 
+    final remaining = list.map((song) => song.id).toSet();
+    final pending = state.playNextIds.where(remaining.contains).toList();
     var cur = state.curIndex;
     if (removingCurrent) {
-      // 删除当前：保持播放不间断，选“原位”的下一首，否则往前一首
-      cur = (cur < list.length) ? cur : list.length - 1;
-      state = state.copyWith(playList: List.unmodifiable(list), curIndex: cur);
-      await _playCurrent();
-    } else {
-      // 删除的是前面的项，当前索引需要前移 1
-      if (index < cur) cur -= 1;
-      state = state.copyWith(playList: List.unmodifiable(list), curIndex: cur);
+      cur = pending.isEmpty
+          ? cur.clamp(0, list.length - 1)
+          : list.indexWhere((song) => song.id == pending.first);
+      if (pending.isNotEmpty) pending.removeAt(0);
+    } else if (index < cur) {
+      cur--;
     }
-
-    _rebuildShuffleIfNeeded();
+    state = state.copyWith(
+      playList: List.unmodifiable(list),
+      curIndex: cur,
+      playNextIds: List.unmodifiable(pending),
+      randomIdList:
+          List.unmodifiable(state.randomIdList.where(remaining.contains)),
+    );
+    if (removingCurrent) await _playCurrent();
   }
 
   int _playAllRequest = 0;
@@ -247,27 +299,32 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
   Future<void> playAt(int index) async {
     if (state.playList.isEmpty) return;
     final i = index.clamp(0, state.playList.length - 1);
-    state = state.copyWith(curIndex: i);
+    final pending = state.playNextIds;
+    final id = state.playList[i].id;
+    state = state.copyWith(
+      curIndex: i,
+      playNextIds: pending.contains(id)
+          ? List.unmodifiable(pending.where((value) => value != id))
+          : pending,
+    );
     await _playCurrent();
   }
 
-  /// 下一首
+  /// 手动下一首和自然播完均优先消费点播队列。
   Future<void> next() async {
     if (state.playList.isEmpty) return;
-
-    final nextIndex = _calcNextIndex(forward: true);
-
-    state = state.copyWith(curIndex: nextIndex);
-    await _playCurrent();
+    final pending = state.playNextIds;
+    if (pending.isNotEmpty) {
+      final index = state.playList.indexWhere((s) => s.id == pending.first);
+      if (index >= 0) return playAt(index);
+    }
+    await playAt(_calcNextIndex(forward: true));
   }
 
   /// 上一首
   Future<void> previous() async {
     if (state.playList.isEmpty) return;
-
-    final prevIndex = _calcNextIndex(forward: false);
-    state = state.copyWith(curIndex: prevIndex);
-    await _playCurrent();
+    await playAt(_calcNextIndex(forward: false));
   }
 
   void setFavoriteIds(Iterable<String> ids) {
@@ -342,7 +399,7 @@ class MusPlaySlice extends StateNotifier<MusPlayState> {
   List<String> _shuffledIds() {
     final ids = state.playList.map((song) => song.id).toSet().toList()
       ..shuffle();
-    return List.unmodifiable(ids);
+    return _withPending(ids, state.playNextIds);
   }
 
   void _rebuildShuffleIfNeeded() {

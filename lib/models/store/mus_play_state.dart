@@ -18,6 +18,7 @@ class MusPlayState {
   int curIndex;
   List<MediaItem> playList;
   List<String> randomIdList;
+  final List<String> playNextIds;
   PlayerState playState;
   bool isPlaying;
   final Set<String> favoriteIds;
@@ -38,6 +39,7 @@ class MusPlayState {
     this.curIndex = 0,
     this.playList = const [],
     this.randomIdList = const [],
+    this.playNextIds = const [],
     this.playState = PlayerState.disposed,
     this.isPlaying = false,
     this.mode = PlayMode.sequence,
@@ -48,6 +50,7 @@ class MusPlayState {
     int? curIndex,
     List<MediaItem>? playList,
     List<String>? randomIdList,
+    List<String>? playNextIds,
     PlayerState? playState,
     bool? isPlaying,
     PlayMode? mode,
@@ -57,6 +60,7 @@ class MusPlayState {
       curIndex: curIndex ?? this.curIndex,
       playList: playList ?? this.playList,
       randomIdList: randomIdList ?? this.randomIdList,
+      playNextIds: playNextIds ?? this.playNextIds,
       playState: playState ?? this.playState,
       isPlaying: isPlaying ?? this.isPlaying,
       mode: mode ?? this.mode,

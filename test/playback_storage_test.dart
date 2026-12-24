@@ -37,6 +37,28 @@ void main() {
     await directory.delete(recursive: true);
   });
 
+  test('单曲循环重启后仍按顺序播放待播歌曲', () async {
+    await PlaybackStorage.save(
+      MusPlayState(
+        playList: ['a', 'b', 'c'].map(fixtures.track).toList(),
+        mode: PlayMode.single,
+        playNextIds: const ['b', 'c'],
+      ),
+      Duration.zero,
+    );
+    final handler = AudioPlayerHandlerImpl(player: ResumePlayer());
+    final slice = MusPlaySlice(handler);
+    addTearDown(handler.dispose);
+    addTearDown(slice.dispose);
+    await slice.restorePlayback();
+    await handler.onCompleted!(PlayerState.completed);
+    expect(slice.curMedia?.id, 'b');
+    expect(PlaybackStorage.read().$1.playNextIds, ['c']);
+    await handler.onCompleted!(PlayerState.completed);
+    expect(slice.curMedia?.id, 'c');
+    expect(PlaybackStorage.read().$1.playNextIds, isEmpty);
+  });
+
   test('committed queue restores the same track and position at its new index',
       () async {
     await PlaybackStorage.save(

@@ -74,6 +74,65 @@ MediaItem track(String id) => MediaItem(
     extras: {'musUrl': 'https://example.com/$id.mp3'});
 
 void main() {
+  for (final mode in PlayMode.values) {
+    test('${mode.label}按添加顺序优先播放，移动队列中的歌并保留当前进度', () async {
+      final player = TestPlayer();
+      final handler = AudioPlayerHandlerImpl(player: player);
+      final slice = MusPlaySlice(handler);
+      addTearDown(handler.dispose);
+      addTearDown(slice.dispose);
+      await slice.setQueue([track('b'), track('a'), track('x'), track('d')],
+          startIndex: 1);
+      slice.setMode(mode);
+      await slice.playNext(track('b'));
+      await slice.playNext(track('c'));
+      await slice.playNext(track('b'));
+      expect(slice.state.playList.map((s) => s.id), ['a', 'b', 'c', 'x', 'd']);
+      expect(slice.curMedia!.id, 'a');
+      expect(player.urls, hasLength(1));
+      await handler.onCompleted!(PlayerState.completed);
+      expect(slice.curMedia!.id, 'b');
+      await slice.playNext(track('d'));
+      await handler.skipToNext();
+      expect(slice.curMedia!.id, 'c');
+      await handler.onCompleted!(PlayerState.completed);
+      expect(slice.curMedia!.id, 'd');
+      expect(slice.state.playNextIds, isEmpty);
+      expect(slice.state.mode, mode);
+      await handler.onCompleted!(PlayerState.completed);
+      expect(slice.curMedia!.id, mode == PlayMode.single ? 'd' : 'x');
+    });
+  }
+
+  test('点播队列支持切换模式、移除、重播当前歌曲和替换歌单', () async {
+    final handler = AudioPlayerHandlerImpl(player: TestPlayer());
+    final slice = MusPlaySlice(handler);
+    addTearDown(handler.dispose);
+    addTearDown(slice.dispose);
+    await slice.playNext(track('a'));
+    expect(handler.mediaItem.value?.id, 'a');
+    await slice.playNext(track('a'));
+    await slice.playNext(track('b'));
+    await slice.playNext(track('c'));
+    slice.setMode(PlayMode.random);
+    slice.append([track('x')]);
+    await slice.removeAt(1);
+    await slice.next();
+    expect(slice.curMedia!.id, 'a');
+    slice.setMode(PlayMode.single);
+    await handler.onCompleted!(PlayerState.completed);
+    expect(slice.curMedia!.id, 'c');
+    await slice.playNext(track('x'));
+    await slice.removeAt(slice.state.curIndex);
+    expect(slice.curMedia!.id, 'x');
+    expect(slice.state.playNextIds, isEmpty);
+    await slice.playNext(track('z'));
+    await slice.setQueue([track('y')]);
+    expect(slice.state.playNextIds, isEmpty);
+    await slice.next();
+    expect(slice.curMedia!.id, 'y');
+  });
+
   test('三种模式互斥，随机一轮不重复，上一首回退，单曲循环只影响自动续播', () async {
     final handler = AudioPlayerHandlerImpl(player: TestPlayer());
     final slice = MusPlaySlice(handler);
