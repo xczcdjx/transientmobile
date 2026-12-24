@@ -78,9 +78,10 @@ class SearchSongTile extends ConsumerWidget {
       if (album != null && album != entry.subtitle) album,
     ].where((s) => s.isNotEmpty).join(' · ');
 
-    final actions = SongActions(context, ref, entry.toMediaItem());
-    return AppMenuRegion(
-      onOpen: actions.openMenu,
+    Future<void> openMenu() => SongMenu.of(context).open(entry.toMediaItem());
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: menuPointerHandler(context, openMenu),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
         minTileHeight: 64,
@@ -100,10 +101,10 @@ class SearchSongTile extends ConsumerWidget {
         subtitle: subtitle.isEmpty
             ? null
             : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-        onTap: actions.play,
+        onTap: () => playSong(context, ref, entry.toMediaItem()),
         trailing: IconButton(
           tooltip: '歌曲操作',
-          onPressed: actions.openMenu,
+          onPressed: openMenu,
           icon: const Icon(Icons.more_horiz),
         ),
       ),

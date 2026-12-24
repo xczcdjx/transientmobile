@@ -1,3 +1,4 @@
+import 'package:transientmobile/components/music/song_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,10 +38,14 @@ void main() {
               },
             }),
           );
+          final key = GlobalKey<NavigatorState>();
           await tester.pumpWidget(
             ProviderScope(
               overrides: [musPlayProvider.overrideWith((ref) => slice)],
               child: MaterialApp(
+                navigatorKey: key,
+                builder: (_, child) =>
+                    SongMenuHost(navigatorKey: key, child: child!),
                 theme: buildAppTheme(brightness, const Color(0xffa6d78b)),
                 home: MediaQuery(
                   data: MediaQueryData(

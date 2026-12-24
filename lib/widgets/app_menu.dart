@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:transientmobile/extensions/customColors.dart';
+
+import '../utils/formatDate.dart';
 
 class AppMenuItem {
   const AppMenuItem({
@@ -29,6 +32,7 @@ Future<void> showAppMenu(
   required List<AppMenuItem> items,
   String? title,
   String? subtitle,
+  Duration? duration,
   Widget? artwork,
   double? maxHeight,
 }) async {
@@ -108,6 +112,12 @@ Future<void> showAppMenu(
                             ],
                           ),
                         ),
+                        Text(
+                          tranTime(duration!),
+                          style: TextStyle(
+                            color: colors.onSurfaceVariant.withValues(alpha: 0.7),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -166,25 +176,16 @@ Future<void> showAppMenu(
 }
 
 /// 仅在打开自定义右键菜单时临时关闭浏览器菜单。
-class AppMenuRegion extends StatelessWidget {
-  const AppMenuRegion({super.key, required this.onOpen, required this.child});
-
-  final AsyncCallback onOpen;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Listener(
-    behavior: HitTestBehavior.opaque,
-    onPointerDown: (event) async {
-      if (event.buttons != kSecondaryMouseButton) return;
-      final restore = kIsWeb && BrowserContextMenu.enabled;
-      if (restore) await BrowserContextMenu.disableContextMenu();
-      try {
-        if (context.mounted) await onOpen();
-      } finally {
-        if (restore) await BrowserContextMenu.enableContextMenu();
-      }
-    },
-    child: child,
-  );
-}
+void Function(PointerDownEvent) menuPointerHandler(
+  BuildContext context,
+  AsyncCallback onOpen,
+) => (event) async {
+  if (event.buttons != kSecondaryMouseButton) return;
+  final restore = kIsWeb && BrowserContextMenu.enabled;
+  if (restore) await BrowserContextMenu.disableContextMenu();
+  try {
+    if (context.mounted) await onOpen();
+  } finally {
+    if (restore) await BrowserContextMenu.enableContextMenu();
+  }
+};

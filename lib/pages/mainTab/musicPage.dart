@@ -177,21 +177,19 @@ class _LibrarySong extends ConsumerWidget {
         (s) => s.containsFavorite(FavoriteKind.song, item.id.toString()),
       ),
     );
-    final actions = SongActions(
-      context,
-      ref,
-      MediaItem(
-        id: item.id.toString(),
-        title: item.name,
-        album: item.payload?.album,
-        artist: artist,
-        duration: Duration(seconds: item.duration),
-        artUri: cover.isEmpty ? null : Uri.tryParse(cover),
-        extras: <String, dynamic>{'albumId': '', 'singers': []},
-      ),
+    MediaItem song() => MediaItem(
+      id: item.id.toString(),
+      title: item.name,
+      album: item.payload?.album,
+      artist: artist,
+      duration: Duration(seconds: item.duration),
+      artUri: cover.isEmpty ? null : Uri.tryParse(cover),
+      extras: <String, dynamic>{'albumId': '', 'singers': []},
     );
-    return AppMenuRegion(
-      onOpen: actions.openMenu,
+    Future<void> openMenu() => SongMenu.of(context).open(song());
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: menuPointerHandler(context, openMenu),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
@@ -208,7 +206,7 @@ class _LibrarySong extends ConsumerWidget {
                 ),
                 minTileHeight: 64,
                 minVerticalPadding: 10,
-                onTap: actions.play,
+                onTap: () => playSong(context, ref, song()),
                 leading: SongCover(url: cover, playing: playing),
                 title: Text(
                   item.name,
@@ -261,7 +259,7 @@ class _LibrarySong extends ConsumerWidget {
                     child: IconButton(
                       tooltip: '歌曲操作',
                       padding: EdgeInsets.zero,
-                      onPressed: actions.openMenu,
+                      onPressed: openMenu,
                       icon: const Icon(Icons.more_horiz_rounded),
                     ),
                   ),

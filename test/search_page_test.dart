@@ -1,3 +1,4 @@
+import 'package:transientmobile/components/music/song_actions.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:transientmobile/router/routes.dart';
@@ -60,9 +61,12 @@ void main() {
       searchRepositoryProvider.overrideWithValue(repo),
       musPlayProvider.overrideWith((ref) => slice),
     ]);
+    final key = GlobalKey<NavigatorState>();
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
+          navigatorKey: key,
+          builder: (_, child) => SongMenuHost(navigatorKey: key, child: child!),
           theme: buildAppTheme(brightness, const Color(0xffa6d78b)).copyWith(
             textTheme: const bool.fromEnvironment('SEARCH_CAPTURE')
                 ? buildAppTheme(brightness, const Color(0xffa6d78b))
@@ -88,7 +92,11 @@ void main() {
     ]);
     await tester.pumpWidget(ProviderScope(
         overrides: [musPlayProvider.overrideWith((ref) => slice)],
-        child: MaterialApp.router(routerConfig: router)));
+        child: MaterialApp.router(
+          routerConfig: router,
+          builder: (_, child) => SongMenuHost(
+              navigatorKey: router.routerDelegate.navigatorKey, child: child!),
+        )));
     for (final label in ['添加至喜欢', '收藏到歌单']) {
       await tester.tap(find.byTooltip('歌曲操作'));
       await tester.pumpAndSettle();

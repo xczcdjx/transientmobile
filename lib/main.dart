@@ -1,3 +1,4 @@
+import 'components/music/song_actions.dart';
 import 'service/recent_play.dart';
 import 'utils/app_log.dart';
 import 'service/desktop_window.dart';
@@ -86,7 +87,10 @@ class MyApp extends ConsumerWidget {
                   if (restored) ref.read(recentPlayProvider).refresh(),
                 ]);
               },
-              child: child ?? const SizedBox.shrink()))),
+              child: SongMenuHost(
+                navigatorKey: router.routerDelegate.navigatorKey,
+                child: child ?? const SizedBox.shrink(),
+              )))),
     );
   }
 }

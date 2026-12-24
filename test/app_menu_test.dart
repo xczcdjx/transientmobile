@@ -15,16 +15,20 @@ void main() {
           home: Navigator(
             onGenerateRoute: (_) => MaterialPageRoute(
               builder: (context) => Scaffold(
-                body: AppMenuRegion(
-                  onOpen: () => showAppMenu(
+                body: Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: menuPointerHandler(
                     context,
-                    title: '歌曲',
-                    subtitle: '歌手',
-                    artwork: const Icon(Icons.album),
-                    items: [
-                      const AppMenuItem(label: '不可用'),
-                      AppMenuItem(label: '执行', onTap: () => calls++),
-                    ],
+                    () => showAppMenu(
+                      context,
+                      title: '歌曲',
+                      subtitle: '歌手',
+                      artwork: const Icon(Icons.album),
+                      items: [
+                        const AppMenuItem(label: '不可用'),
+                        AppMenuItem(label: '执行', onTap: () => calls++),
+                      ],
+                    ),
                   ),
                   child: const SizedBox.expand(),
                 ),
